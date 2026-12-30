@@ -64,6 +64,7 @@ def render(catalog: Catalog, note: str = "", back_to: str = "", skip: Sequence[s
         "{{back}}": back if back_to else "",
         "{{style}}": (page / "style.css").read_text("utf-8"),
         "{{checks}}": (page / "checks.js").read_text("utf-8"),
+        "{{sheets}}": (page / "sheets.js").read_text("utf-8"),
         "{{app}}": (page / "app.js").read_text("utf-8"),
         # A title containing "</script>" must not be able to end the data early.
         "{{data}}": data.replace("<", "\\u003c"),

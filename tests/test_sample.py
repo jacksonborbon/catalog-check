@@ -7,7 +7,7 @@ import make_sample
 import pytest
 
 from catalogcheck.catalog import load
-from catalogcheck.checks import check, standing
+from catalogcheck.checks import RULES, check, standing
 from catalogcheck.fixes import fix
 
 SAMPLE = Path(__file__).parent.parent / "sample"
@@ -54,3 +54,9 @@ def test_fixing_the_easy_ones_gets_more_releases_out():
     assert after["ready"] > before["ready"] * 1.5
     assert after["fix"] > 0  # some of them still need a person
     assert not any(problem.safe for problem in check(catalog))
+
+
+def test_the_readme_has_the_right_numbers(planted):
+    readme = (SAMPLE.parent / "README.md").read_text("utf-8")
+    assert f"There are {len(RULES)} rules" in readme
+    assert f"plants {len(planted[1])} mistakes" in readme

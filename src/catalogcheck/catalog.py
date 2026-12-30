@@ -1,38 +1,71 @@
-"""Read and write a catalog: a CSV with one row per song."""
+"""Read and write a catalog: a spreadsheet with one row per song."""
 
 from __future__ import annotations
 
 import csv
 import io
-from collections.abc import Iterable, Iterator
+from collections.abc import Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
+from catalogcheck.sheets import SheetError, read, write
 from catalogcheck.text import clean, skeleton
 
-# Every field the checks know, with the names other spreadsheets use for it.
+# Every field the checks know, with the names other spreadsheets use for it. Capitals, spaces
+# and punctuation are ignored, so "P-Line" and "p_line" both match "p line".
 FIELDS = {
-    "release": ("release", "release title", "album", "album title", "product title"),
-    "upc": ("upc", "upc/ean", "ean", "barcode", "upc code"),
-    "release_artist": ("release artist", "album artist", "primary artist", "product artist"),
-    "release_date": ("release date", "digital release date", "street date"),
+    "release": (
+        ("release", "release title", "release name", "album", "album title", "album name")
+        + ("product", "product title", "product name")
+    ),
+    "upc": (
+        ("upc", "ean", "upc/ean", "ean/upc", "upc code", "barcode", "release upc")
+        + ("product upc", "gtin", "icpn")
+    ),
+    "release_artist": ("release artist", "release artist name", "album artist", "product artist"),
+    "release_date": ("release date", "digital release date", "street date", "live date"),
     "original_date": ("original release date", "original date", "first release date"),
-    "type": ("type", "release type", "format", "product type"),
-    "label": ("label", "label name", "record label"),
-    "p_line": ("p line", "p-line", "℗ line", "phonographic copyright"),
-    "c_line": ("c line", "c-line", "© line", "copyright"),
+    "type": ("type", "release type", "product type", "format"),
+    "label": ("label", "label name", "record label", "release label", "imprint"),
+    "p_line": ("p line", "p copyright", "phonographic copyright", "(p)"),
+    "c_line": ("c line", "c copyright", "copyright", "(c)"),
     "genre": ("genre", "primary genre", "main genre"),
-    "disc": ("disc", "disc number", "disc no", "disc #", "volume"),
-    "track": ("track", "track number", "track no", "track #", "sequence", "#"),
-    "title": ("title", "track title", "song", "song title", "track name"),
-    "version": ("version", "track version", "title version", "mix", "subtitle"),
-    "artist": ("artist", "track artist", "main artist", "artists", "track artists"),
-    "featured": ("featured artists", "featured artist", "featuring", "features"),
-    "isrc": ("isrc", "isrc code"),
-    "length": ("length", "duration", "time", "track length", "running time"),
-    "explicit": ("explicit", "parental advisory", "explicit content", "advisory"),
-    "language": ("language", "audio language", "lyrics language"),
-    "writers": ("songwriters", "songwriter", "writers", "writer", "composers", "composer"),
+    "disc": ("disc", "disc number", "disc no", "volume", "volume number"),
+    "track": ("track", "track number", "track no", "track num", "number", "position"),
+    "title": (
+        ("title", "track title", "track name", "song", "song title", "song name")
+        + ("recording title", "recording name")
+    ),
+    "version": (
+        ("version", "track version", "title version", "recording version", "version title")
+        + ("mix", "mix name", "subtitle")
+    ),
+    "artist": (
+        ("artist", "artists", "artist name", "track artist", "track artists", "main artist")
+        + ("main artists", "primary artist", "primary artists", "recording artist")
+        + ("display artist", "performer")
+    ),
+    "featured": (
+        ("featured artists", "featured artist", "featuring", "features", "feat")
+        + ("featured", "guest artist")
+    ),
+    "isrc": ("isrc", "isrc code", "track isrc", "recording isrc"),
+    "length": (
+        ("length", "track length", "duration", "track duration", "recording duration")
+        + ("time", "running time")
+    ),
+    "explicit": (
+        "explicit",
+        "explicit content",
+        "explicit lyrics",
+        "parental advisory",
+        "advisory",
+    ),
+    "language": ("language", "audio language", "lyrics language", "track language"),
+    "writers": (
+        ("songwriters", "songwriter", "writers", "writer", "composers", "composer")
+        + ("writer names", "composer names", "written by")
+    ),
 }
 # These belong to the whole release, so the same value repeats on each of its songs.
 RELEASE_FIELDS = (
@@ -48,6 +81,8 @@ RELEASE_FIELDS = (
     "genre",
 )
 
+HEADER_WITHIN = 10  # how many rows down the column names can start
+
 
 class CatalogError(Exception):
     """A file that cannot be read as a catalog."""
@@ -58,6 +93,7 @@ class Catalog:
     header: list[str]  # the columns as they were in the file
     columns: dict[str, int]  # which column holds each known field
     cells: list[list[str]]  # every row, including columns the checks ignore
+    numbers: list[int]  # the row each song was on, counting the way a spreadsheet does
 
     @property
     def rows(self) -> range:
@@ -73,6 +109,11 @@ class Catalog:
     def get(self, row: int, name: str) -> str:
         return clean(self.raw(row, name))
 
+    def main_artist(self, row: int) -> str:
+        """Whose song it is. Some files only name the artist for the whole release."""
+        names = split(self.raw(row, "artist")) or split(self.raw(row, "release_artist"))
+        return names[0] if names else ""
+
     def set(self, row: int, name: str, value: str) -> None:
         if name not in self.columns:  # a fix can need a column the file never had
             self.columns[name] = len(self.header)
@@ -80,6 +121,11 @@ class Catalog:
             for cells in self.cells:
                 cells.append("")
         self.cells[row][self.columns[name]] = value
+
+    def unknown(self) -> list[str]:
+        """Columns that were not recognized. They are kept, but nothing checks them."""
+        known = set(self.columns.values())
+        return [name for i, name in enumerate(self.header) if i not in known and clean(name)]
 
     def releases(self) -> list[list[int]]:
         """Rows grouped by release, in the order they appear.
@@ -134,42 +180,91 @@ def join(names: Iterable[str]) -> str:
     return "; ".join(names)
 
 
-def load(path: Path | str) -> Catalog:
+def load(path: Path | str, picks: Mapping[str, str] | None = None) -> Catalog:
+    """Open a CSV or an Excel file. Picks say what a column is, if its name is unusual."""
+    data = Path(path).read_bytes()
+    if data.startswith(b"PK"):
+        try:
+            sheets = read(data)
+        except SheetError as error:
+            raise CatalogError(f"{path} {error}") from error
+        return from_sheets(sheets, str(path), picks)
+    if data.startswith(b"\xd0\xcf\x11\xe0"):
+        raise CatalogError(f"{path} is an older or locked Excel file. Save it as .xlsx first")
     try:
-        text = Path(path).read_text(encoding="utf-8-sig")
+        text = data.decode("utf-8-sig")
     except UnicodeDecodeError as error:
-        raise CatalogError(f"{path} is not UTF-8 text. Save it as a UTF-8 CSV") from error
-    return parse(text, str(path))
+        raise CatalogError(f"{path} is not UTF-8 text. Use the Excel file instead") from error
+    return parse(text, str(path), picks)
 
 
-def parse(text: str, name: str = "the file") -> Catalog:
+def parse(text: str, name: str = "the file", picks: Mapping[str, str] | None = None) -> Catalog:
     first_line = text.lstrip().partition("\n")[0]
     delimiter = max(",;\t", key=first_line.count)  # some countries' spreadsheets use semicolons
     try:
-        reader = csv.reader(io.StringIO(text, newline=""), delimiter=delimiter)
-        rows = [row for row in reader if any(map(clean, row))]
+        rows = list(csv.reader(io.StringIO(text, newline=""), delimiter=delimiter))
     except csv.Error as error:
         raise CatalogError(f"{name} is not a CSV ({error})") from error
-    if not rows:
+    return from_sheets([rows], name, picks)
+
+
+def from_sheets(
+    sheets: Sequence[list[list[str]]], name: str, picks: Mapping[str, str] | None = None
+) -> Catalog:
+    """The first sheet that has a catalog in it."""
+    sheets = [rows for rows in sheets if any(any(map(clean, row)) for row in rows)]
+    if not sheets:
         raise CatalogError(f"{name} is empty")
-    header, cells = rows[0], rows[1:]
-    known = {alias: key for key, aliases in FIELDS.items() for alias in aliases}
-    columns: dict[str, int] = {}
-    for index, title in enumerate(header):
-        key = known.get(clean(title).lower().replace("_", " "))
-        if key and key not in columns:
-            columns[key] = index
-    if "title" not in columns or not {"isrc", "artist", "release"} & set(columns):
+    for rows in sheets:
+        found = _header(rows, picks or {})
+        if found:
+            start, columns = found
+            break
+    else:
         raise CatalogError(f"{name} needs a Title column, and an ISRC, Artist or Release column")
-    if not cells:
+    header = list(rows[start])
+    songs = [i for i in range(start + 1, len(rows)) if any(map(clean, rows[i]))]
+    if not songs:
         raise CatalogError(f"{name} has no songs in it")
     width = len(header)
-    return Catalog(header, columns, [(row + [""] * width)[:width] for row in cells])
+    cells = [(rows[i] + [""] * width)[:width] for i in songs]
+    return Catalog(header, columns, cells, [i + 1 for i in songs])
 
 
-def save(catalog: Catalog, path: Path | str) -> None:
+def _header(rows: list[list[str]], picks: Mapping[str, str]) -> tuple[int, dict[str, int]] | None:
+    """Find the row with the column names. Some sheets have a title or a logo above it."""
+    for index, row in enumerate(rows[:HEADER_WITHIN]):
+        columns = match_columns(row, picks)
+        if "title" in columns and {"isrc", "artist", "release"} & set(columns):
+            return index, columns
+    return None
+
+
+def match_columns(header: Sequence[str], picks: Mapping[str, str]) -> dict[str, int]:
+    known = {_plain(alias): key for key, aliases in FIELDS.items() for alias in aliases}
+    chosen = {_plain(title): key for title, key in picks.items()}
+    columns: dict[str, int] = {}
+    for names in (chosen, known):  # what somebody picked comes first
+        for index, title in enumerate(header):
+            key = names.get(_plain(title))
+            taken = index in columns.values() or _plain(title) in chosen and names is known
+            if key and key not in columns and not taken:
+                columns[key] = index
+    return columns
+
+
+def _plain(title: str) -> str:
+    """A column name without its symbols. "℗ Line" and "(P) Line" come out as "pline"."""
+    return skeleton(title.replace("℗", "p").replace("©", "c").replace("#", "number"))
+
+
+def save(catalog: Catalog, path: Path | str, changes: list[list[str]] | None = None) -> None:
+    """Save a CSV, or an Excel file with the changes on a second sheet."""
+    rows = [catalog.header, *catalog.cells]
+    if Path(path).suffix.lower() == ".xlsx":
+        sheets = [("Catalog", rows)] + ([("Changes", changes)] if changes else [])
+        Path(path).write_bytes(write(sheets))
+        return
     # The "-sig" tells Excel the file is UTF-8. Without it, Beyoncé opens as BeyoncÃ©.
     with Path(path).open("w", encoding="utf-8-sig", newline="") as file:
-        writer = csv.writer(file)
-        writer.writerow(catalog.header)
-        writer.writerows(catalog.cells)
+        csv.writer(file).writerows(rows)

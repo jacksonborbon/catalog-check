@@ -213,6 +213,7 @@ def plant(rng: random.Random, rows: list[dict[str, str]]) -> Planted:
     song("isrc-missing", album, 6, ISRC="")
     song("writers-missing", album, 4, Songwriters="")
     song("writers-short", album, 8, Songwriters="Dean")
+    song("splits-total", album, 0, Songwriters="Dean Foster 50%; Kelly Marsh 40%")
     album = pick("Album", "Night Ferry")
     song("placeholder", album, 6, Title="Track 7")
     song("isrc-shared", album, 3, ISRC=album[1]["ISRC"])
@@ -231,10 +232,10 @@ def plant(rng: random.Random, rows: list[dict[str, str]]) -> Planted:
     single = pick("Single", "Nora Vale")
     song("title-case", single, 0, Title=single[0]["Title"].lower())
     whole("upc-format", "Single", "UPC", lambda v: v[:-2] + v[-1] + v[-2])
-    whole("upc-format", "Single", "UPC", lambda v: f"{float(v):.5E}")
+    whole("upc-format", "Single", "UPC", lambda v: v[:5] + v[6:])  # a number left out
     whole("upc-missing", "Single", "UPC", lambda v: "")
     whole("writers-missing", "Single", "Songwriters", lambda v: "")
-    whole("date-format", "Single", "Release Date", lambda v: f"4/3/{v[:4]}")
+    whole("date-format", "EP", "Release Date", lambda v: f"4/3/{v[:4]}")
     whole("type-mismatch", "EP", "Type", lambda v: "Album")
     return [(rule, song["Title"]) for rule, song in planted]
 

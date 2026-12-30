@@ -9,9 +9,9 @@ from collections import Counter
 from collections.abc import Sequence
 from pathlib import Path
 
-from catalogcheck.catalog import Catalog, CatalogError, load, save
+from catalogcheck.catalog import FIELDS, Catalog, CatalogError, load, save
 from catalogcheck.checks import RULES, Problem, check, not_checked, standing
-from catalogcheck.fixes import fix, save_log
+from catalogcheck.fixes import fix, log, save_log
 from catalogcheck.text import listed
 
 COLUMN_NAMES = {
@@ -32,13 +32,13 @@ def main(argv: Sequence[str] | None = None) -> int:
     commands = parser.add_subparsers(dest="command", required=True)
 
     one = commands.add_parser("check", help="show what's wrong, and which releases are ready")
-    one.add_argument("file", help="a CSV with one row per song")
+    one.add_argument("file", help="an Excel file or CSV with one row per song")
     one.add_argument("--show", action="store_true", help="list every problem, song by song")
     one.add_argument("--only", metavar="RULE", action="append", help="show just this kind")
 
     two = commands.add_parser("fix", help="save a copy with the easy ones fixed")
     two.add_argument("file")
-    two.add_argument("-o", "--output", help="where to save it (default: FILE-fixed.csv)")
+    two.add_argument("-o", "--output", help="where to save it (default: FILE-fixed)")
     two.add_argument("--log", help="also save a list of every change")
 
     three = commands.add_parser("web", help="save the results as a page you can work in")
@@ -53,6 +53,13 @@ def main(argv: Sequence[str] | None = None) -> int:
         command.add_argument(
             "--skip", metavar="RULE", action="append", default=[], help="leave this kind out"
         )
+        command.add_argument(
+            "--column",
+            metavar="NAME=FIELD",
+            action="append",
+            default=[],
+            help='say what a column is, like "Cat Title=title"',
+        )
     commands.add_parser("rules", help="list every check, and why it matters")
 
     args = parser.parse_args(argv)
@@ -60,10 +67,19 @@ def main(argv: Sequence[str] | None = None) -> int:
     for name in [*getattr(args, "skip", []), *(getattr(args, "only", None) or [])]:
         if name not in known:
             parser.error(f"there's no rule called {name} (see catalog-check rules)")
+    picks = dict(pick.rpartition("=")[::2] for pick in getattr(args, "column", []))
+    for name, key in picks.items():
+        if not name or key not in FIELDS:
+            parser.error(f"--column needs a name and one of these: {', '.join(FIELDS)}")
+    args.column = picks
     try:
         return {"check": _check, "fix": _fix, "web": _web, "rules": _rules}[args.command](args)
     except CatalogError as error:
         print(f"catalog-check: {error}", file=sys.stderr)
+        if "needs a Title" in str(error):
+            print('Say which columns those are with --column "NAME=FIELD".', file=sys.stderr)
+    except BrokenPipeError:  # piped into something that stopped reading, like head
+        sys.stderr.close()
     except OSError as error:
         print(f"catalog-check: {error.filename}: {error.strerror}", file=sys.stderr)
     return 2
@@ -74,7 +90,7 @@ def _find(catalog: Catalog, skip: Sequence[str]) -> list[Problem]:
 
 
 def _check(args: argparse.Namespace) -> int:
-    catalog = load(args.file)
+    catalog = load(args.file, args.column)
     problems = _find(catalog, args.skip)
     print(f"{_count(len(catalog.releases()), 'release')}, {_count(len(catalog.rows), 'song')}")
     blocked = _print_standing(catalog, problems)
@@ -98,6 +114,9 @@ def _check(args: argparse.Namespace) -> int:
     if missing:
         them = "it" if len(missing) == 1 else "them"
         print(f"\nThere's no column for {listed(missing)}, so nothing checked {them}.")
+    if catalog.unknown():
+        print(f"\nLeft alone, because the name isn't familiar: {listed(catalog.unknown())}.")
+        print('If one of them matters, say what it is with --column "NAME=FIELD".')
     safe = sum(problem.safe for problem in problems)
     if safe:
         print(f"\n{safe} of these can be fixed for you: catalog-check fix {args.file}")
@@ -117,9 +136,9 @@ def _print_standing(catalog: Catalog, problems: Sequence[Problem]) -> int:
 def _print_problems(catalog: Catalog, problems: Sequence[Problem]) -> None:
     for problem in problems:
         first = problem.rows[0]
-        where = f"row {first + 2}"  # the header is row 1 in a spreadsheet
+        where = f"row {catalog.numbers[first]}"
         if len(problem.rows) > 1:
-            where = f"rows {first + 2} to {problem.rows[-1] + 2}"
+            where = f"rows {catalog.numbers[first]} to {catalog.numbers[problem.rows[-1]]}"
         name = catalog.get(first, "title" if len(problem.rows) == 1 else "release")
         value = f": {problem.value.strip()}" if problem.value.strip() not in ("", name) else ""
         print(f"        {where}, {name or 'no title'}{value}")
@@ -128,14 +147,19 @@ def _print_problems(catalog: Catalog, problems: Sequence[Problem]) -> None:
 
 def _fix(args: argparse.Namespace) -> int:
     source = Path(args.file)
-    output = Path(args.output) if args.output else source.with_name(f"{source.stem}-fixed.csv")
+    output = (
+        Path(args.output)
+        if args.output
+        else source.with_name(f"{source.stem}-fixed{source.suffix}")
+    )
     if output.exists() and output.samefile(source):
         raise CatalogError("that would replace your original. Give the copy another name")
-    catalog = load(source)
+    catalog = load(source, args.column)
     before = Counter(r.status for r in standing(catalog, _find(catalog, args.skip)))
     changes = fix(catalog, lambda problem: problem.safe and problem.rule not in args.skip)
-    save(catalog, output)
-    print(f"Made {_count(len(changes), 'change')} and saved {output}")
+    save(catalog, output, log(catalog, changes) if changes else None)
+    fixed = len({id(change.problem) for change in changes})
+    print(f"Fixed {_count(fixed, 'problem')} ({_count(len(changes), 'cell')}) and saved {output}")
     if args.log:
         save_log(catalog, changes, args.log)
         print(f"Every change is listed in {args.log}")
@@ -151,7 +175,7 @@ def _fix(args: argparse.Namespace) -> int:
 def _web(args: argparse.Namespace) -> int:
     from catalogcheck.web import save_page
 
-    catalog = load(args.file)
+    catalog = load(args.file, args.column)
     save_page(catalog, args.output, note=args.note, back_to=args.back_to, skip=args.skip)
     print(f"Saved {args.output}. Open it in any browser.")
     return 0

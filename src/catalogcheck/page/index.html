@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
 <title>Catalog Checker</title>
-<meta name="description" content="Checks a music catalog for wrong codes, missing credits, and other mistakes before it goes out to streaming services. Fix them here, or open your own file.">
+<meta name="description" content="Finds wrong codes, missing credits, and other mistakes in a music catalog before it goes out to stores. Try the example, or open your own spreadsheet.">
 <style>
 {{style}}
 </style>
@@ -19,7 +19,7 @@
   </div>
   <button type="button" id="open" class="plain" aria-expanded="false" aria-controls="own">Check your own file</button>
 </header>
-<section id="own" class="yours" hidden></section>
+<section id="own" class="own" hidden></section>
 <section class="score" aria-label="Where things stand">
   <div>
     <h2 id="ready"></h2>
@@ -28,19 +28,23 @@
   </div>
   <div id="easy" class="easy"></div>
 </section>
+<p id="about" class="about" hidden></p>
 <div class="tabs" role="tablist" aria-label="Views">
-  <button type="button" role="tab" id="tab-problems" aria-controls="view">Problems</button>
+  <button type="button" role="tab" id="tab-todo" aria-controls="view">To do</button>
   <button type="button" role="tab" id="tab-releases" aria-controls="view">Releases</button>
-  <button type="button" role="tab" id="tab-changes" aria-controls="view">Changes</button>
+  <button type="button" role="tab" id="tab-done" aria-controls="view">Done</button>
 </div>
-<main id="view" role="tabpanel" tabindex="-1">
+<main id="view" role="tabpanel">
   <nav id="list" class="list" aria-label="List"></nav>
   <article id="detail" class="detail" tabindex="-1"></article>
 </main>
-<p id="said" class="said" role="status"></p>
+<div id="toast" class="toast" role="status"></div>
 <script type="application/json" id="data">{{data}}</script>
 <script>
 {{checks}}
+</script>
+<script>
+{{sheets}}
 </script>
 <script>
 {{app}}

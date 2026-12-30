@@ -34,6 +34,28 @@ def test_files_that_are_not_catalogs(text, message):
         parse(text)
 
 
+def test_symbols_and_capitals_in_column_names():
+    names = ["℗ Line", "(C) Line", "TRACK_#", "Songwriter(s)", "UPC / EAN", "Song Name", "Artist"]
+    catalog = parse(",".join(names) + "\n" + ",".join("1234567"))
+    found = {key: catalog.raw(0, key) for key in catalog.columns}
+    expected = {"p_line": "1", "c_line": "2", "track": "3", "writers": "4", "upc": "5"}
+    assert found == expected | {"title": "6", "artist": "7"}
+
+
+def test_saying_what_a_column_is():
+    text = "Name of Track,Act,Mood\nGolden Road,Nora Vale,Calm"
+    with pytest.raises(CatalogError, match="needs a Title column"):
+        parse(text)
+    catalog = parse(text, picks={"name of track": "title", "Act": "artist"})
+    assert catalog.get(0, "title") == "Golden Road"
+    assert catalog.unknown() == ["Mood"]
+
+
+def test_rows_are_counted_the_way_a_spreadsheet_does():
+    catalog = parse('Low Porch Records\n\nTitle,Artist\n"Golden\nRoad",Nora\n\nQuiet River,Nora')
+    assert catalog.numbers == [4, 6]
+
+
 def test_saving_keeps_columns_the_checks_ignore(tmp_path):
     catalog = parse('Title,Artist,Notes\nGolden Road,José,"Ask Ruth, then ""Hank""\nby Friday"')
     save(catalog, tmp_path / "copy.csv")
@@ -122,6 +144,16 @@ def test_fix_never_touches_the_original(messy, capsys):
     assert main(["fix", str(messy), "-o", str(messy)]) == 2
     assert "would replace your original" in capsys.readouterr().err
     assert messy.read_bytes() == before
+
+
+def test_naming_a_column(tmp_path, capsys):
+    path = tmp_path / "odd.csv"
+    path.write_text("Name of Track,Artist\nGolden Road,Nora Vale", encoding="utf-8")
+    assert main(["check", str(path)]) == 2
+    assert "--column" in capsys.readouterr().err
+    assert main(["check", str(path), "--column", "Name of Track=title"]) == 0
+    with pytest.raises(SystemExit):
+        main(["check", str(path), "--column", "Name of Track=song"])
 
 
 def test_a_file_that_is_not_there(capsys):

@@ -36,6 +36,8 @@ def test_a_perfect_catalog_has_no_problems(problems):
         ("title-case", {"Title": "GOLDEN ROAD"}),
         ("writers-missing", {"Songwriters": ""}),
         ("writers-short", {"Songwriters": "Ruth"}),
+        ("splits-total", {"Songwriters": "Ruth Adler 50%; Hank Miller (40%)"}),
+        ("splits-total", {"Songwriters": "Ruth Adler 50%; Hank Miller"}),
         ("date-missing", {"Release Date": ""}),
         ("date-format", {"Release Date": "3/4/2025"}),
         ("date-order", {"Original Release Date": "2025-03-15"}),
@@ -69,6 +71,7 @@ def test_one_mistake_sets_off_one_rule(problems, rule, song):
         {"Original Release Date": "1974"},
         {"Songwriters": "Traditional; Ruth Adler"},
         {"Songwriters": "Ruth Adler|Hank Miller"},
+        {"Songwriters": "Ruth Adler 33.33%; Hank Miller 33.33%; Sam Whitlow 33.33%"},
         {"Explicit": "Clean"},
         {"Type": "Compilation"},
         {"UPC": "4006381333931"},
@@ -81,12 +84,17 @@ def test_things_that_only_look_wrong(problems, song):
 # Comparing songs and releases
 
 
-def test_one_isrc_on_two_recordings_is_reported_on_both(problems):
-    found = problems({}, {"Title": "Quiet River", "ISRC": "USS1Z2500001"})
-    assert only(found, "isrc-shared") == [
-        '"Quiet River" by The Porch Lights has it too.',
-        '"Golden Road" by The Porch Lights has it too.',
-    ]
+def test_the_song_that_came_out_first_keeps_a_shared_isrc(catalog):
+    same = {"ISRC": "USS1Z2500001"}
+    (problem,) = check(catalog({}, {"Title": "Quiet River"} | same))
+    assert problem.rule == "isrc-shared"
+    assert problem.rows == (1,)
+    assert problem.message == 'It\'s also on "Golden Road" by The Porch Lights.'
+
+    late = ALBUM | {"Track": "1", "Release Date": "2025-09-05"}
+    (problem,) = check(catalog(late | same, {"Title": "Quiet River", "Track": "1"} | same))
+    assert problem.rows == (0,)
+    assert problem.message.endswith("by The Porch Lights, which came out first.")
 
 
 @pytest.mark.parametrize(
@@ -102,7 +110,7 @@ def test_the_first_isrc_is_the_one_to_keep(catalog):
     again = ALBUM | {"Title": "Golden Road", "Track": "1", "Release Date": "2025-09-05"}
     (problem,) = check(catalog(again, {"Title": "Golden Road", "Track": "1"}))
     assert problem.rule == "isrc-split"
-    assert problem.message == "It's USS1Z2500002 on Night Drive."
+    assert problem.message == "It's USS1Z2500002 on Night Drive, which came out first."
     assert not problem.safe
 
 
@@ -113,9 +121,9 @@ def test_a_different_recording_should_have_its_own_isrc(problems, change):
 
 
 def test_barcodes_across_releases(problems):
-    assert only(problems({}, {"Release": "Another", "Track": "1"}), "upc-shared") == [
-        "Another has it too.",
-        "Night Drive has it too.",
+    later = {"Release": "Another", "Track": "1", "Release Date": "2025-09-05"}
+    assert only(problems({}, later), "upc-shared") == [
+        "It's also on Night Drive, which came out first."
     ]
     odd = {"UPC": "614141000029"}
     assert only(problems({}, {}, odd), "upc-mixed") == ["The rest of it has 614141000012."]
@@ -183,6 +191,12 @@ def test_a_guest_is_only_moved_automatically_when_it_is_certain(catalog):
 def test_a_guest_before_the_version(catalog):
     (problem,) = check(catalog({"Title": "Golden Road feat. Nora Vale (Live)"}))
     assert problem.changes == {"title": "Golden Road (Live)", "featured": "Nora Vale"}
+
+
+def test_a_full_name_keeps_its_share(catalog):
+    known = {"Songwriters": "Ruth Adler; Hank Miller"}
+    found = check(catalog({"Songwriters": "Ruth (60%); Hank (40%)"}, known))
+    assert found[0].changes == {"writers": "Ruth Adler (60%); Hank Miller (40%)"}
 
 
 # The whole file

@@ -68,6 +68,7 @@ FILLER = frozenset({"tbd", "tba", "n/a", "???", "unknown", "unknown artist", "un
 # "Song" is left out because Song 2 is a real song.
 NUMBERED = re.compile(r"^(?:track|title|untitled)\s*#?\s*[0-9]+$", re.I)
 ONE_NAME = frozenset({"traditional", "trad."})  # credits that are complete as they are
+SHARE = re.compile(r"\s*[(\[]?\s*([0-9]{1,3}(?:\.[0-9]+)?)\s*%\s*[)\]]?$")
 SYMBOL = re.compile(r"^(?:℗|©|\((?:p|c)\)|copyright)\s*", re.I)
 
 GENRES = (
@@ -186,7 +187,8 @@ def standing(catalog: Catalog, problems: Iterable[Problem]) -> list[Release]:
 def _isrc(catalog: Catalog) -> Iterator[Problem]:
     for rows, value in catalog.units("isrc"):
         if not clean(value):
-            yield Problem("isrc-missing", rows, "isrc", value, "Your distributor can assign one.")
+            message = "If it's a new recording, your distributor can assign one."
+            yield Problem("isrc-missing", rows, "isrc", value, message)
             continue
         code = codes.tidy_isrc(value)
         if codes.is_isrc(code):
@@ -230,7 +232,7 @@ def _recording(catalog: Catalog, row: int) -> tuple[str, str, str]:
         title = base
     if version.lower() in BANNED:
         version = ""
-    artist = FEAT_AT_END.sub("", (split(catalog.raw(row, "artist")) or [""])[0])
+    artist = FEAT_AT_END.sub("", catalog.main_artist(row))
     kind = skeleton(version) + ("/clean" if censored else "")  # a clean edit has its own code
     return skeleton(title), kind, skeleton(artist)
 
@@ -249,13 +251,17 @@ def _isrc_shared(catalog: Catalog) -> Iterator[Problem]:
         code = _good_isrc(catalog, row)
         if code:
             by_code.setdefault(code, []).append(row)
-    for code, rows in by_code.items():
+    for rows in by_code.values():
+        if len(rows) < 2:
+            continue
+        # The song that came out with it first most likely owns it, so the others are wrong.
         names = {row: _recording(catalog, row) for row in rows}
+        owner = min(rows, key=lambda r: (_known_date(catalog, r, "release_date") or "9999", r))
         for row in rows:
-            other = next((r for r in rows if not _same_recording(names[r], names[row])), None)
-            if other is not None:
-                message = f"{_song(catalog, other)} has it too."
-                yield Problem("isrc-shared", (row,), "isrc", code, message)
+            if _same_recording(names[owner], names[row]):
+                continue
+            message = f"It's also on {_song(catalog, owner)}{_and_first(catalog, owner, row)}"
+            yield Problem("isrc-shared", (row,), "isrc", catalog.raw(row, "isrc"), message)
 
 
 def _isrc_split(catalog: Catalog) -> Iterator[Problem]:
@@ -274,9 +280,16 @@ def _isrc_split(catalog: Catalog) -> Iterator[Problem]:
             differs = length and other and abs(length - other) > SAME_LENGTH
             if _good_isrc(catalog, row) == code or differs:
                 continue
-            message = f"It's {code} on {catalog.get(first, 'release') or 'another release'}."
+            where = catalog.get(first, "release") or "another release"
+            message = f"It's {code} on {where}{_and_first(catalog, first, row)}"
             value = catalog.raw(row, "isrc")
             yield Problem("isrc-split", (row,), "isrc", value, message, {"isrc": code})
+
+
+def _and_first(catalog: Catalog, first: int, row: int) -> str:
+    """The end of a sentence about another song, with why that one gets to keep its code."""
+    one, two = (_known_date(catalog, r, "release_date") for r in (first, row))
+    return ", which came out first." if one and two and one < two else "."
 
 
 def _upc(catalog: Catalog) -> Iterator[Problem]:
@@ -290,12 +303,14 @@ def _upc(catalog: Catalog) -> Iterator[Problem]:
                 changes = {"upc": code}
                 yield Problem("code-style", rows, "upc", value, f"It's {code}.", changes, True)
         elif re.fullmatch(r"[0-9](\.[0-9]+)?[eE]\+?[0-9]+", code):
-            message = "A spreadsheet shortened this number, so the real one has to be looked up."
+            message = (
+                "Excel rounded it to save this CSV. Check the Excel file and you'll get all of it."
+            )
             yield Problem("upc-format", rows, "upc", value, message)
         elif not re.fullmatch(r"[0-9]+", code):
             yield Problem("upc-format", rows, "upc", value, "It should only have numbers.")
         elif len(code) == 11 and codes.is_upc("0" + code):
-            message = "A spreadsheet dropped the zero at the front."
+            message = "Excel dropped the zero at the front."
             yield Problem("upc-format", rows, "upc", value, message, {"upc": "0" + code}, True)
         elif len(code) in (12, 13):
             digit = codes.check_digit(code[:-1])
@@ -332,10 +347,15 @@ def _upc_across(catalog: Catalog) -> Iterator[Problem]:
             changes = {"upc": most} if most else {}
             yield Problem("upc-mixed", rows, "upc", catalog.raw(rows[0], "upc"), message, changes)
     for code, indexes in users.items():
-        for index in indexes if len(indexes) > 1 else ():
-            other = releases[next(i for i in indexes if i != index)][0]
+        firsts = [releases[index][0] for index in indexes]
+        owner = min(firsts, key=lambda r: (_known_date(catalog, r, "release_date") or "9999", r))
+        for index in indexes:
+            first = releases[index][0]
+            if first == owner:
+                continue
             rows = tuple(row for row in releases[index] if _good_upc(catalog, row) == code)
-            message = f"{catalog.get(other, 'release')} has it too."
+            also = catalog.get(owner, "release")
+            message = f"It's also on {also}{_and_first(catalog, owner, first)}"
             yield Problem("upc-shared", rows, "upc", catalog.raw(rows[0], "upc"), message)
 
 
@@ -521,26 +541,43 @@ def _close_name(key: str, totals: dict[str, int]) -> str | None:
 # Credits
 
 
+def _writer(text: str) -> tuple[str, str]:
+    """A songwriter's name, and their share as it was written: "Ruth Adler (50%)"."""
+    match = SHARE.search(text)
+    return (clean(text[: match.start()]), text[match.start() :]) if match else (text, "")
+
+
 def _writers(catalog: Catalog) -> Iterator[Problem]:
     full: dict[str, list[str]] = {}
     for row in catalog.rows:
-        for writer in split(catalog.raw(row, "writers")):
+        for writer, _ in map(_writer, split(catalog.raw(row, "writers"))):
             if " " in writer:
                 names = full.setdefault(skeleton(writer.split(" ")[0]), [])
                 if writer not in names:
                     names.append(writer)
     for rows, value in catalog.units("writers"):
-        writers = split(value)
-        if not writers:
+        listed = [_writer(text) for text in split(value)]
+        writers = [name for name, _ in listed]
+        if not any(writers):
             message = "Ask the artist who wrote it."
             yield Problem("writers-missing", rows, "writers", value, message)
             continue
-        short = [w for w in writers if " " not in w and w.lower() not in FILLER | ONE_NAME]
+        shares = [float(SHARE.search(share)[1]) for _, share in listed if share]
+        total = round(sum(shares), 2)
+        if shares and len(shares) < len(listed):
+            message = "Some of the writers have a share and some don't."
+            yield Problem("splits-total", rows, "writers", value, message)
+        elif shares and abs(total - 100) > 0.05:  # three writers at 33.33% each is fine
+            message = f"They add up to {total:g}%."
+            yield Problem("splits-total", rows, "writers", value, message)
+        short = [w for w in writers if w and " " not in w and w.lower() not in FILLER | ONE_NAME]
         if not short:
             continue
         matches = {w: full.get(skeleton(w), []) for w in short}
         if all(len(names) == 1 for names in matches.values()):
-            changes = {"writers": join(matches[w][0] if w in matches else w for w in writers)}
+            names = [matches[w][0] if w in matches else w for w in writers]
+            full_names = zip(names, (share for _, share in listed), strict=True)
+            changes = {"writers": join(name + share for name, share in full_names)}
             message = f"Probably {matches[short[0]][0]}, who's on other songs here."
             yield Problem("writers-short", rows, "writers", value, message, changes)
         else:
@@ -755,7 +792,7 @@ def _type_of(lengths: list[int]) -> str:
 
 
 def _song(catalog: Catalog, row: int) -> str:
-    artist = catalog.get(row, "artist")
+    artist = catalog.main_artist(row)
     return f'"{catalog.get(row, "title")}"' + (f" by {artist}" if artist else "")
 
 

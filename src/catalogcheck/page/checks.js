@@ -172,7 +172,7 @@ function CatalogChecks(tables) {
       }
     }
     if (cell || started || row.length) endRow();
-    return rows.filter((cells) => cells.some(clean));
+    return rows;
   }
 
   function toCsv(rows) {
@@ -180,26 +180,46 @@ function CatalogChecks(tables) {
     return rows.map((row) => `${row.map(quote).join(",")}\r\n`).join("");
   }
 
-  function parse(text) {
-    const rows = readCsv(text.replace(/^\ufeff/, ""));
-    if (!rows.length) throw new Error("This file is empty.");
-    const [header, ...cells] = rows;
-    const known = new Map(Object.entries(tables.fields).flatMap(([key, names]) => names.map((name) => [name, key])));
-    const columns = new Map();
-    header.forEach((title, index) => {
-      const key = known.get(clean(title).toLowerCase().replaceAll("_", " "));
-      if (key && !columns.has(key)) columns.set(key, index);
-    });
-    if (!columns.has("title") || !["isrc", "artist", "release"].some((key) => columns.has(key))) {
-      throw new Error("It needs a Title column, and an ISRC, Artist or Release column.");
+  const parse = (text, picks) => fromSheets([readCsv(text.replace(/^\ufeff/, ""))], picks);
+
+  // The first sheet that has a catalog in it.
+  function fromSheets(all, picks = {}) {
+    const sheets = all.filter((rows) => rows.some((row) => row.some(clean)));
+    if (!sheets.length) throw new Error("This file is empty.");
+    for (const rows of sheets) {
+      const start = rows.slice(0, 10).findIndex((row) => usable(matchColumns(row, picks)));
+      if (start < 0) continue;
+      const header = [...rows[start]];
+      const songs = [...rows.keys()].filter((i) => i > start && rows[i].some(clean));
+      if (!songs.length) throw new Error("There aren't any songs in it.");
+      const cells = songs.map((i) => header.map((_, column) => rows[i][column] ?? ""));
+      return new Catalog(header, matchColumns(header, picks), cells, songs.map((i) => i + 1));
     }
-    if (!cells.length) throw new Error("There aren't any songs in it.");
-    return new Catalog(header, columns, cells.map((row) => header.map((_, i) => row[i] ?? "")));
+    const error = new Error("It needs a column for the song title, and one for the artist, release or ISRC.");
+    error.rows = sheets[0]; // so somebody can point out which columns those are
+    throw error;
+  }
+  const usable = (columns) => columns.has("title") && ["isrc", "artist", "release"].some((key) => columns.has(key));
+
+  // A column name without its symbols. "℗ Line" and "(P) Line" come out as "pline".
+  const plain = (title) => skeleton(title.replaceAll("℗", "p").replaceAll("©", "c").replaceAll("#", "number"));
+  function matchColumns(header, picks) {
+    const known = new Map(Object.entries(tables.fields).flatMap(([key, names]) => names.map((name) => [plain(name), key])));
+    const chosen = new Map(Object.entries(picks).map(([title, key]) => [plain(title), key]));
+    const columns = new Map();
+    for (const names of [chosen, known]) {
+      header.forEach((title, index) => {
+        const key = names.get(plain(title));
+        const taken = [...columns.values()].includes(index) || (chosen.has(plain(title)) && names === known);
+        if (key && !columns.has(key) && !taken) columns.set(key, index);
+      });
+    }
+    return columns;
   }
 
   class Catalog {
-    constructor(header, columns, cells) {
-      Object.assign(this, { header, columns, cells });
+    constructor(header, columns, cells, numbers) {
+      Object.assign(this, { header, columns, cells, numbers });
     }
     get rows() {
       return this.cells.map((_, row) => row);
@@ -213,6 +233,9 @@ function CatalogChecks(tables) {
     get(row, name) {
       return clean(this.raw(row, name));
     }
+    mainArtist(row) {
+      return split(this.raw(row, "artist"))[0] ?? split(this.raw(row, "release_artist"))[0] ?? "";
+    }
     set(row, name, value) {
       if (!this.has(name)) {
         this.columns.set(name, this.header.length);
@@ -220,6 +243,10 @@ function CatalogChecks(tables) {
         for (const cells of this.cells) cells.push("");
       }
       this.cells[row][this.columns.get(name)] = value;
+    }
+    unknown() {
+      const known = new Set(this.columns.values());
+      return this.header.filter((name, i) => !known.has(i) && clean(name));
     }
     releases() {
       const releases = [];
@@ -260,6 +287,7 @@ function CatalogChecks(tables) {
     /^(?:live|live (?:at|in|from|on) .+|(?:.+ )?(?:remix|mix|edit|version|demo|instrumental|acoustic|unplugged|remaster|remastered)|remastered [0-9]{4})$/iu;
   const NUMBERED = new RegExp(`^(?:track|title|untitled)${S}*#?${S}*[0-9]+$`, "iu");
   const SYMBOL = new RegExp(`^(?:℗|©|\\((?:p|c)\\)|copyright)${S}*`, "iu");
+  const SHARE = new RegExp(`${S}*[(\\[]?${S}*([0-9]{1,3}(?:\\.[0-9]+)?)${S}*%${S}*[)\\]]?$`, "u");
   const banned = (text) => tables.banned.includes(text.toLowerCase());
   const filler = (text) => tables.filler.includes(text.toLowerCase());
 
@@ -278,7 +306,7 @@ function CatalogChecks(tables) {
     for (const [rows, value] of catalog.units("isrc")) {
       const found = (rule, ...rest) => problem(rule, rows, "isrc", value, ...rest);
       if (!clean(value)) {
-        yield found("isrc-missing", "Your distributor can assign one.");
+        yield found("isrc-missing", "If it's a new recording, your distributor can assign one.");
         continue;
       }
       const code = tidyIsrc(value);
@@ -311,7 +339,7 @@ function CatalogChecks(tables) {
       title = base;
     }
     if (banned(version)) version = "";
-    const artist = (split(catalog.raw(row, "artist"))[0] ?? "").replace(new RegExp(FEAT_AT_END, "giu"), "");
+    const artist = catalog.mainArtist(row).replace(new RegExp(FEAT_AT_END, "giu"), "");
     return [skeleton(title), skeleton(version) + (censored ? "/clean" : ""), skeleton(artist)];
   }
   const bare = (name) => name.replace(/^the/, "");
@@ -327,15 +355,24 @@ function CatalogChecks(tables) {
       const code = goodIsrc(catalog, row);
       if (code) group(byCode, code, row);
     }
-    for (const [code, rows] of byCode) {
+    for (const rows of byCode.values()) {
       if (rows.length < 2) continue;
       const names = new Map(rows.map((row) => [row, recording(catalog, row)]));
+      const owner = earliest(catalog, rows);
       for (const row of rows) {
-        const other = rows.find((r) => !sameRecording(names.get(r), names.get(row)));
-        if (other === undefined) continue;
-        yield problem("isrc-shared", [row], "isrc", code, `${song(catalog, other)} has it too.`);
+        if (sameRecording(names.get(owner), names.get(row))) continue;
+        const message = `It's also on ${song(catalog, owner)}${andFirst(catalog, owner, row)}`;
+        yield problem("isrc-shared", [row], "isrc", catalog.raw(row, "isrc"), message);
       }
     }
+  }
+  function earliest(catalog, rows) {
+    const out = (row) => knownDate(catalog, row, "release_date") ?? "9999";
+    return rows.reduce((best, row) => (out(row) < out(best) ? row : best));
+  }
+  function andFirst(catalog, first, row) {
+    const [one, two] = [first, row].map((r) => knownDate(catalog, r, "release_date"));
+    return one && two && one < two ? ", which came out first." : ".";
   }
 
   function* isrcSplit(catalog) {
@@ -345,15 +382,15 @@ function CatalogChecks(tables) {
       if (key[0] && key[2] && goodIsrc(catalog, row)) group(recordings, JSON.stringify(key), row);
     }
     for (const rows of recordings.values()) {
-      const out = (row) => knownDate(catalog, row, "release_date") ?? "9999";
-      const first = rows.reduce((best, row) => (out(row) < out(best) ? row : best));
+      const first = earliest(catalog, rows);
       const code = goodIsrc(catalog, first);
       const length = readLength(catalog.get(first, "length"));
       for (const row of rows) {
         const other = readLength(catalog.get(row, "length"));
         const differs = length && other && Math.abs(length - other) > SAME_LENGTH;
         if (goodIsrc(catalog, row) === code || differs) continue;
-        const message = `It's ${code} on ${catalog.get(first, "release") || "another release"}.`;
+        const where = catalog.get(first, "release") || "another release";
+        const message = `It's ${code} on ${where}${andFirst(catalog, first, row)}`;
         yield problem("isrc-split", [row], "isrc", catalog.raw(row, "isrc"), message, { isrc: code });
       }
     }
@@ -370,11 +407,11 @@ function CatalogChecks(tables) {
       if (isUpc(code)) {
         if (code !== value) yield found("code-style", `It's ${code}.`, { upc: code }, true);
       } else if (/^[0-9](\.[0-9]+)?[eE]\+?[0-9]+$/.test(code)) {
-        yield found("upc-format", "A spreadsheet shortened this number, so the real one has to be looked up.");
+        yield found("upc-format", "Excel rounded it to save this CSV. Check the Excel file and you'll get all of it.");
       } else if (!/^[0-9]+$/.test(code)) {
         yield found("upc-format", "It should only have numbers.");
       } else if (code.length === 11 && isUpc(`0${code}`)) {
-        yield found("upc-format", "A spreadsheet dropped the zero at the front.", { upc: `0${code}` }, true);
+        yield found("upc-format", "Excel dropped the zero at the front.", { upc: `0${code}` }, true);
       } else if (code.length === 12 || code.length === 13) {
         const digit = checkDigit(code.slice(0, -1));
         yield found("upc-format", `The last number should be ${digit} if the others are right.`);
@@ -403,11 +440,12 @@ function CatalogChecks(tables) {
       }
     }
     for (const [code, indexes] of users) {
-      if (indexes.length < 2) continue;
+      const owner = earliest(catalog, indexes.map((index) => releases[index][0]));
       for (const index of indexes) {
-        const other = releases[indexes.find((i) => i !== index)][0];
+        const [first] = releases[index];
+        if (first === owner) continue;
         const rows = releases[index].filter((row) => goodUpc(catalog, row) === code);
-        const message = `${catalog.get(other, "release")} has it too.`;
+        const message = `It's also on ${catalog.get(owner, "release")}${andFirst(catalog, owner, first)}`;
         yield problem("upc-shared", rows, "upc", catalog.raw(rows[0], "upc"), message);
       }
     }
@@ -608,27 +646,39 @@ function CatalogChecks(tables) {
     return null;
   }
 
+  function writerIn(text) {
+    const match = SHARE.exec(text);
+    return match ? [clean(text.slice(0, match.index)), text.slice(match.index)] : [text, ""];
+  }
   function* writers(catalog) {
     const full = new Map();
     for (const row of catalog.rows) {
-      for (const writer of split(catalog.raw(row, "writers"))) {
+      for (const [writer] of split(catalog.raw(row, "writers")).map(writerIn)) {
         if (!writer.includes(" ")) continue;
         const key = skeleton(writer.split(" ")[0]);
         if (!full.get(key)?.includes(writer)) group(full, key, writer);
       }
     }
     for (const [rows, value] of catalog.units("writers")) {
-      const listed = split(value);
-      if (!listed.length) {
+      const written = split(value).map(writerIn);
+      const listed = written.map(([name]) => name);
+      if (!listed.some(Boolean)) {
         yield problem("writers-missing", rows, "writers", value, "Ask the artist who wrote it.");
         continue;
       }
-      const whole = (w) => w.includes(" ") || filler(w) || tables.oneName.includes(w.toLowerCase());
+      const shares = written.filter(([, share]) => share).map(([, share]) => Number(SHARE.exec(share)[1]));
+      const total = Number(shares.reduce((sum, share) => sum + share, 0).toFixed(2));
+      if (shares.length && shares.length < listed.length) {
+        yield problem("splits-total", rows, "writers", value, "Some of the writers have a share and some don't.");
+      } else if (shares.length && Math.abs(total - 100) > 0.05) {
+        yield problem("splits-total", rows, "writers", value, `They add up to ${total}%.`);
+      }
+      const whole = (w) => !w || w.includes(" ") || filler(w) || tables.oneName.includes(w.toLowerCase());
       const short = listed.filter((w) => !whole(w));
       if (!short.length) continue;
       const matches = new Map(short.map((w) => [w, full.get(skeleton(w)) ?? []]));
       if ([...matches.values()].every((found) => found.length === 1)) {
-        const changes = { writers: join(listed.map((w) => matches.get(w)?.[0] ?? w)) };
+        const changes = { writers: join(written.map(([w, share]) => (matches.get(w)?.[0] ?? w) + share)) };
         const message = `Probably ${matches.get(short[0])[0]}, who's on other songs here.`;
         yield problem("writers-short", rows, "writers", value, message, changes);
       } else yield problem("writers-short", rows, "writers", value, `${short[0]} needs a last name.`);
@@ -780,7 +830,7 @@ function CatalogChecks(tables) {
   }
 
   function song(catalog, row) {
-    const artist = catalog.get(row, "artist");
+    const artist = catalog.mainArtist(row);
     return `"${catalog.get(row, "title")}"${artist ? ` by ${artist}` : ""}`;
   }
 
@@ -805,7 +855,8 @@ function CatalogChecks(tables) {
   function apply(catalog, problems) {
     const changes = [];
     const touched = new Set();
-    for (const { rule, rows, changes: wanted } of problems) {
+    for (const problem of problems) {
+      const { rule, rows, changes: wanted } = problem;
       const cells = rows.flatMap((row) => Object.keys(wanted).map((name) => `${row} ${name}`));
       if (cells.some((cell) => touched.has(cell))) continue;
       cells.forEach((cell) => touched.add(cell));
@@ -814,7 +865,7 @@ function CatalogChecks(tables) {
           const before = catalog.raw(row, field);
           if (before === after) continue;
           catalog.set(row, field, after);
-          changes.push({ row, field, before, after, rule });
+          changes.push({ row, field, before, after, rule, problem });
         }
       }
     }
@@ -831,7 +882,7 @@ function CatalogChecks(tables) {
     return changes;
   }
 
-  return { parse, check, standing, apply, fix, toCsv, clean, readDate, sayDate };
+  return { parse, fromSheets, readCsv, matchColumns, check, standing, apply, fix, toCsv, clean, readDate, sayDate };
 }
 
 if (typeof module !== "undefined") module.exports = CatalogChecks;

@@ -16,6 +16,6 @@ dist/
 .idea/
 
 # Made by the commands in the README
-/fixed.csv
+/fixed.*
 /changes.csv
 /catalog.html

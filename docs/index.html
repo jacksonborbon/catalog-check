@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
 <title>Catalog Checker</title>
-<meta name="description" content="Checks a music catalog for wrong codes, missing credits, and other mistakes before it goes out to streaming services. Fix them here, or open your own file.">
+<meta name="description" content="Finds wrong codes, missing credits, and other mistakes in a music catalog before it goes out to stores. Try the example, or open your own spreadsheet.">
 <style>
 :root {
   color-scheme: dark;
@@ -42,7 +42,7 @@ a { color: var(--accent-text); }
 header { display: flex; align-items: center; gap: 16px; padding: 16px 0; }
 .name { flex: 1; }
 h1 { font-size: 22px; line-height: 1.2; }
-.name p, .muted { color: var(--muted); font-size: 14px; }
+.name p, .muted, .about { color: var(--muted); font-size: 14px; }
 .back { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px 0 12px; font-size: 15px; font-weight: 600; color: var(--text); text-decoration: none; background: var(--raised); border: 1px solid var(--line); border-radius: 10px; }
 .back:hover, .plain:hover { border-color: var(--accent); }
 .solid { min-height: 44px; padding: 8px 16px; background: var(--accent); color: #130a26; font-weight: 600; border: 0; border-radius: 10px; }
@@ -51,15 +51,15 @@ h1 { font-size: 22px; line-height: 1.2; }
 .quiet { min-height: 44px; padding: 8px 6px; background: none; border: 0; color: var(--accent-text); }
 .quiet:hover { text-decoration: underline; }
 
-.yours { margin-bottom: 16px; padding: 20px; background: var(--panel); border: 2px dashed var(--line); border-radius: 14px; }
-.yours.over { border-color: var(--accent); }
-.yours h2 { font-size: 18px; }
-.yours p { max-width: 62ch; margin-top: 4px; color: var(--muted); font-size: 15px; }
-.yours .row { margin-top: 14px; }
-.yours .wrong { color: var(--fix); }
-.yours input { position: absolute; width: 1px; height: 1px; opacity: 0; }
-.yours label { display: inline-flex; align-items: center; cursor: pointer; }
-.yours input:focus-visible + label { outline: 2px solid var(--accent-text); outline-offset: 2px; }
+.own { margin-bottom: 16px; padding: 20px; background: var(--panel); border: 2px dashed var(--line); border-radius: 14px; }
+.own.over { border-color: var(--accent); }
+.own h2 { font-size: 18px; }
+.own p { max-width: 62ch; margin-top: 4px; color: var(--muted); font-size: 15px; }
+.own .row { margin-top: 14px; }
+.own .wrong { color: var(--fix); }
+.own input[type="file"] { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.own label { display: inline-flex; align-items: center; cursor: pointer; }
+.own input:focus-visible + label { outline: 2px solid var(--accent-text); outline-offset: 2px; }
 .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 
 .score { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 16px 32px; padding: 20px; background: var(--panel); border-radius: 14px; }
@@ -74,6 +74,10 @@ h1 { font-size: 22px; line-height: 1.2; }
 .counts { display: flex; flex-wrap: wrap; gap: 4px 20px; font-size: 14px; color: var(--muted); }
 .counts span { display: inline-flex; align-items: center; gap: 8px; }
 .easy { display: grid; justify-items: end; gap: 4px; max-width: 280px; text-align: right; }
+.easy .row { gap: 0 14px; }
+.easy .quiet { min-height: 36px; padding: 4px 0; }
+.about { margin-top: 12px; max-width: 90ch; }
+.about .quiet { min-height: 32px; padding: 0; }
 .easy p { font-size: 14px; color: var(--muted); }
 
 .tabs { display: flex; gap: 8px; margin: 12px 0 20px; border-bottom: 1px solid var(--line); }
@@ -81,7 +85,7 @@ h1 { font-size: 22px; line-height: 1.2; }
 .tabs button[aria-selected="true"] { color: var(--text); border-color: var(--accent); font-weight: 600; }
 
 main { display: grid; grid-template-columns: 340px minmax(0, 1fr); align-items: start; gap: 32px; }
-main.wide { grid-template-columns: minmax(0, 1fr); }
+main[data-view="done"], main:has(> .list[hidden]) { grid-template-columns: minmax(0, 1fr); }
 .list { position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow-y: auto; padding: 2px; scrollbar-width: thin; }
 .list h3 { display: flex; align-items: center; gap: 8px; margin: 18px 0 6px; font-size: 14px; }
 .list h3:first-child { margin-top: 0; }
@@ -99,17 +103,15 @@ main.wide { grid-template-columns: minmax(0, 1fr); }
 .detail > * + * { margin-top: 16px; }
 .detail h2 { font-size: 24px; line-height: 1.2; }
 .detail .why { max-width: 62ch; margin-top: 6px; }
-.detail .source { margin-top: 4px; font-size: 14px; }
+.detail .source { display: flex; flex-wrap: wrap; gap: 4px 20px; margin-top: 6px; font-size: 14px; }
 .up { display: none; }
 .detail > .up + * { margin-top: 0; }
-.note { padding: 10px 14px; font-size: 15px; background: #1d2b22; border-radius: 10px; }
 .cards { display: grid; gap: 10px; }
 .card { padding: 16px; background: var(--panel); border-radius: 12px; }
 .card h3 { font-size: 16px; line-height: 1.35; }
-.card .about { color: var(--muted); font-size: 14px; }
 .card .says { margin-top: 8px; font-size: 15px; }
 .card .row { margin-top: 12px; }
-.card input, .card select { flex: 1 1 180px; max-width: 360px; height: 44px; padding: 0 12px; font-size: 16px; background: var(--ground); border: 1px solid var(--line); border-radius: 10px; }
+.card input, .card select, .search, .match select { flex: 1 1 180px; max-width: 360px; height: 44px; padding: 0 12px; font-size: 16px; background: var(--ground); border: 1px solid var(--line); border-radius: 10px; }
 .swap { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 14px; margin-top: 10px; font-size: 15px; }
 .swap dt { color: var(--muted); font-size: 14px; line-height: 1.6; }
 .swap dd { overflow-wrap: anywhere; }
@@ -120,15 +122,40 @@ main.wide { grid-template-columns: minmax(0, 1fr); }
 .facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px 20px; }
 .facts dt { color: var(--muted); font-size: 13px; }
 .facts dd { font-size: 15px; overflow-wrap: anywhere; }
+.facts .cell { margin: 0 -8px; }
 .scroll { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; font-size: 14px; }
 th { font-weight: 500; font-size: 13px; color: var(--muted); }
 th, td { padding: 8px 14px 8px 0; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
 td { min-width: 60px; overflow-wrap: anywhere; }
 td.isrc { white-space: nowrap; }
+td.title, td.artist, td.featured { min-width: 120px; }
+td.writers { min-width: 170px; }
 .flag { color: var(--tone); text-decoration: underline dotted; text-underline-offset: 4px; }
-.history td:nth-child(n + 4) { max-width: 240px; }
-.said { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.search { width: 100%; max-width: none !important; margin-bottom: 10px; }
+.wide { width: 100%; margin-top: 16px; font-size: 15px; }
+.detail section h3 { font-size: 16px; margin-bottom: 4px; }
+
+/* A value that turns into a box to type in. */
+.cell { width: 100%; min-height: 32px; margin: -5px -8px; padding: 4px 8px; line-height: 1.4; font: inherit; text-align: left; background: none; border: 1px solid transparent; border-radius: 6px; overflow-wrap: break-word; }
+button.cell:hover { border-color: var(--line); background: var(--panel); }
+input.cell { min-width: 90px; background: var(--ground); border-color: var(--accent); }
+
+.alone li { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.alone strong, .history strong { font-weight: 600; font-size: 15px; }
+.history td { vertical-align: middle; }
+.history td:last-child { text-align: right; padding-right: 0; white-space: nowrap; }
+.match { margin-top: 14px; max-width: 640px; }
+.match li { display: grid; grid-template-columns: minmax(0, 1fr) 220px; align-items: center; gap: 12px; padding: 8px 0; border-top: 1px solid var(--line); }
+.match p { margin: 0; font-size: 14px; overflow-wrap: anywhere; }
+
+.toast { position: fixed; z-index: 10; left: 50%; bottom: 24px; display: flex; align-items: center; gap: 4px 20px; width: max-content; max-width: min(640px, calc(100vw - 32px)); padding: 8px 12px 8px 20px; color: #130a26; background: #dccbff; border-radius: 12px; box-shadow: 0 12px 40px #000c; font-size: 15px; font-weight: 500; opacity: 0; visibility: hidden; transform: translate(-50%, 16px); transition: opacity .2s, transform .2s, visibility .2s; }
+.toast.open { opacity: 1; visibility: visible; transform: translate(-50%, 0); }
+.toast div { display: flex; flex: none; gap: 4px; }
+.toast .quiet { color: #45208f; font-weight: 700; }
+.toast p { padding: 9px 0; }
+@keyframes bump { 30% { color: #130a26; background: #dccbff; border-radius: 10px 10px 0 0; } }
+.bump { animation: bump 1.4s ease; }
 
 @media (max-width: 860px) {
   body { padding: 0 16px 40px; }
@@ -148,16 +175,22 @@ td.isrc { white-space: nowrap; }
   .list { position: static; max-height: none; }
   /* One at a time: the list, or whatever was picked from it. */
   main[data-pane="list"] .detail, main[data-pane="detail"] .list { display: none; }
-  main.wide .detail { display: block !important; }
+  main[data-view="done"] .detail, main:has(> .list[hidden]) .detail { display: block !important; }
   .up { display: inline-flex; align-items: center; min-height: 44px; padding: 0; }
   .detail > .up + * { margin-top: 8px; }
   .detail h2 { font-size: 21px; }
-  .history thead { display: none; }
-  .history tr { display: block; padding: 12px 0; border-bottom: 1px solid var(--line); }
-  .history td { display: block; padding: 0; border: 0; max-width: none !important; }
+  .history thead, .history td:nth-child(2) { display: none; }
+  .history tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .history td { padding: 0; border: 0; }
+  .history td:nth-child(3) { grid-column: 1; }
+  .history td:last-child { grid-column: 2; grid-row: 1 / 3; align-self: center; }
+  .match li { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  .toast { bottom: 12px; width: calc(100vw - 24px); max-width: none; flex-wrap: wrap; padding: 6px 16px 4px; }
+  .toast p { flex: 1 1 100%; padding: 8px 0 0; }
+  .toast .quiet { padding-left: 0; margin-right: 16px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  * { transition: none !important; }
+  * { transition: none !important; animation: none !important; }
 }
 
 </style>
@@ -171,7 +204,7 @@ td.isrc { white-space: nowrap; }
   </div>
   <button type="button" id="open" class="plain" aria-expanded="false" aria-controls="own">Check your own file</button>
 </header>
-<section id="own" class="yours" hidden></section>
+<section id="own" class="own" hidden></section>
 <section class="score" aria-label="Where things stand">
   <div>
     <h2 id="ready"></h2>
@@ -180,17 +213,18 @@ td.isrc { white-space: nowrap; }
   </div>
   <div id="easy" class="easy"></div>
 </section>
+<p id="about" class="about" hidden></p>
 <div class="tabs" role="tablist" aria-label="Views">
-  <button type="button" role="tab" id="tab-problems" aria-controls="view">Problems</button>
+  <button type="button" role="tab" id="tab-todo" aria-controls="view">To do</button>
   <button type="button" role="tab" id="tab-releases" aria-controls="view">Releases</button>
-  <button type="button" role="tab" id="tab-changes" aria-controls="view">Changes</button>
+  <button type="button" role="tab" id="tab-done" aria-controls="view">Done</button>
 </div>
-<main id="view" role="tabpanel" tabindex="-1">
+<main id="view" role="tabpanel">
   <nav id="list" class="list" aria-label="List"></nav>
   <article id="detail" class="detail" tabindex="-1"></article>
 </main>
-<p id="said" class="said" role="status"></p>
-<script type="application/json" id="data">{"note":"A made-up record label","catalog":"Release,UPC,Release Artist,Release Date,Original Release Date,Type,Label,P Line,C Line,Genre,Track,Title,Version,Artist,Featured Artists,ISRC,Length,Explicit,Language,Songwriters\r\nPainted Weather,614141000012,Cole Rivers,2021-09-03,2021-09-03,Single,Low Porch Records,2021 Low Porch Records,2021 Low Porch Records,R&B/Soul,1,Painted Weather (Explicit),,Cole Rivers,,USS1Z2100001,4:11,Yes,English,Cole Rivers; Tasha Greene\r\nDistant River,614141000029,Slow Parade,2021-12-03,2021-12-03,Single,Low Porch Records,2021 Low Porch Records,2021 Low Porch Records,Ambient,1,Distant River,,Slow Parade,,USS1Z2100002,2:17,No,Instrumental,\r\nEarly Highway,614141000036,DJ Sundown,2021-12-31,2021-12-31,Single,Low Porch Records,2021 Low Porch Records,2021 Low Porch Records,DANCE,1,Early Highway,,DJ Sundown,Harbor Kids,USS1Z2100003,3:08,Yes,English,Omar Reid\r\nCrooked Lullaby,614141000043,Night Ferry,2022-01-28,2022-01-28,Single,Low Porch Records,2022 Low Porch Records,2022 Low Porch Records,Electronic,1,Crooked Lullaby,,Night Ferry,,USS1Z2200004,3:12,No,English,Lena Frost; Marco Silva\r\nLucky Postcard,614141000050,Nora Vale,2022-02-25,2022-02-25,Single,Low Porch Records,2022 Low Porch Records,2022 Low Porch Records,Singer/Songwriter,1,lucky postcard,,Nora Vale,,USS1Z2200005,2:41,No,English,Nora Vale\r\nSlow Season,614141000067,Cole Rivers,2022-03-04,2022-03-04,Single,Low Porch Records,℗ 2022 Low Porch Records,2022 Low Porch Records,R&B/Soul,1,Slow Season,,Cole Rivers,,USS1Z2200006,4:25,No,English,Cole Rivers; Tasha Greene\r\nPainted Lullaby,614141000074,Tin Lanterns,2022-03-11,2022-03-11,Single,Low Porch Records,2022 Low Porch Records,2022 Low Porch Records,Alternative,1,Painted Lullaby,,Tin Lanterns,,USS1Z2200007,4:25,No,English,Pete Novak; Gail Winters\r\nLucky Season,614141000081,Harbor Kids,2022-04-01,2022-04-01,Single,Low Porch Records,2022 Low Porch Records,2022 Low Porch Records,Indie,1,Lucky Season,,Harbor Kids & Nora Vale,,USS1Z2200008,4:26,No,English,Sam Whitlow; Jenny Cho\r\nLong Road,614141000098,The Porch Lights,4/29/2022,2022-04-29,Single,Low Porch Records,2022 Low Porch Records,2022 Low Porch Records,Folk,1,Long Road,,The Porch Lights,,USS1Z2200009,4:46,No,English,Hank Miller; Ruth Adler\r\nCrooked Avenue,614141000104,Cole Rivers,2022-06-10,2022-06-10,Single,Low Porch Records,2022 Low Porch Records,2022 Low Porch Records,R&B/Soul,1,Crooked Avenue,,Cole Rivers,,USS1Z2200010,4:50,No,English,Cole Rivers; Tasha Greene\r\nLong Window,614141000111,Slow Parade,2022-07-08,2022-07-08,EP,Low Porch Records,2022 Low Porch Records,2022 Low Porch Records,Ambient,1,Golden Staircase,,Slow Parade,,USS1Z2200013,2:32,No,Instrumental,Iris Bloom\r\nLong Window,614141000111,Slow Parade,2022-07-08,2022-07-08,EP,Low Porch Records,2022 Low Porch Records,2022 Low Porch Records,Ambient,2,Yellow Weather,,Slow Parade,,USS1Z2200014,3:57,No,Instrumental,Iris Bloom\r\nLong Window,614141000111,Slow Parade,2022-07-08,2022-07-08,EP,Low Porch Records,2022 Low Porch Records,2022 Low Porch Records,Ambient,3,Last Road,,Slow Parade,,USS1Z2200011,2:59,No,Instrumental,Iris Bloom\r\nLong Window,614141000111,Slow Parade,2022-07-08,2022-07-08,EP,Low Porch Records,2022 Low Porch Records,2022 Low Porch Records,Ambient,4,Golden Avenue,,Slow Parade,,USS1Z2200012,2:34,No,Instrumental,Iris Bloom\r\nPaper River,614141000182,Night Ferry,2022-08-12,2022-08-12,Single,Low Porch Records,2022 Low Porch Records,2022 Low Porch Records,Electronic,1,Paper River,,Night Ferry,,USS1Z2200015,4:35,No,English,Lena Frost; Marco Silva\r\nLost Window,,Café Lumen,2022-08-19,2022-08-19,Single,Low Porch Records,2022 Low Porch Records,2022 Low Porch Records,Jazz,1,Lost Window,,Café Lumen,,USS1Z2200016,3:37,No,English,André Laurent\r\nLast Staircase,614141000142,Nora Vale,2022-08-26,2022-08-26,Single,Low Porch Records,2022 Low Porch Records,2022 Low Porch Records,Singer/Songwriter,1,Last Staircase,,Nora Vale,,USS1Z2200017,4:13,Yes,English,Nora Vale\r\nYellow Highway,6.14141E+11,Harbor Kids,2022-09-09,2022-09-09,Single,Low Porch Records,2022 Low Porch Records,2022 Low Porch Records,Indie,1,Yellow Highway,,Harbor Kids,,USS1Z2200018,2:57,Yes,English,Sam Whitlow; Jenny Cho\r\nGolden Balcony,614141000166,DJ Sundown,9/23/2022,2022-09-23,Single,Low Porch Records,2022 Low Porch Records,2022 Low Porch Records,Dance,1,Golden Balcony,,DJ Sundown,,USS1Z2200019,2:34,No,English,Omar Reid\r\nSecond Mirror,614141000173,Wild Acre,2022-12-02,2022-12-02,Single,Low Porch Records,2022 Low Porch Records,2022 Low Porch Records,Rock,1,Second Mirror,,Wild Acre,Nora Vale,USS1Z2200020,3:33,No,English,Dean Foster; Kelly Marsh\r\nPainted Mirror,614141000180,Silver Maple,12/23/2022,2022-12-23,Single,Low Porch Records,2022 Low Porch Records,2022 Low Porch Records,Country,1,Painted Mirror,,Silver Maple,,USS1Z2200021,4:43,No,English,Wade Tucker\r\nSummer Balcony,614141000197,Tin Lanterns,2022-12-30,2022-12-30,Single,Low Porch Records,2022 Low Porch Records,2022 Low Porch Records,Alternative,1,Summer Balcony,,Tin Lanterns,,USS1Z2200022,2:56,No,English,Pete Novak; Gail Winters\r\nLost Radio,614141000203,Cole Rivers,2023-01-27,2023-01-27,EP,Low Porch Records,2023 Low Porch Records,2023 Low Porch Records,R&B/Soul,1,Long Balcony,,Cole Rivers,,USS1Z2300025,3:53,N,English,Cole Rivers; Tasha Greene\r\nLost Radio,614141000203,Cole Rivers,2023-01-27,2023-01-27,EP,Low Porch Records,2023 Low Porch Records,2023 Low Porch Records,R&B/Soul,2,Northern Balcony,,Cole Rivers,,USS1Z2300027,3:16,N,English,Cole Rivers; Tasha Greene\r\nLost Radio,614141000203,Cole Rivers,2023-01-27,2023-01-27,EP,Low Porch Records,2023 Low Porch Records,2023 Low Porch Records,R&B/Soul,3,Yellow Staircase,,Cole Rivers,,USS1Z2300026,4:39,N,English,Cole Rivers; Tasha Greene\r\nLost Radio,614141000203,Cole Rivers,2023-01-27,2023-01-27,EP,Low Porch Records,2023 Low Porch Records,2023 Low Porch Records,R&B/Soul,4,Second Highway,,Cole Rivers,,USS1Z2300024,2:13,N,English,Cole Rivers; Tasha Greene\r\nLost Radio,614141000203,Cole Rivers,2023-01-27,2023-01-27,EP,Low Porch Records,2023 Low Porch Records,2023 Low Porch Records,R&B/Soul,5,Empty Signal,,Cole Rivers,,USS1Z2300023,2:59,N,English,Cole Rivers; Tasha Greene\r\nMidnight Letter,614141000210,DJ Sundown,2023-01-27,2023-01-27,Single,Low Porch Records,2023 Low Porch Records,2023 Low Porch Records,Dance,1,Midnight Letter,,Dj Sundown,,USS1Z2300028,2:56,No,English,Omar Reid\r\nLast Radio,614141000227,June Harper,2/17/2023,2023-02-17,Single,Low Porch Records,2023 Low Porch Records,2023 Low Porch Records,Pop,1,Last Radio,,June Harper,Cole Rivers,USS1Z2300029,3:27,No,English,June Harper; Tasha Greene\r\nHollow Window,614141000234,The Porch Lights,2023-03-03,2023-03-03,Single,Low Porch Records,2023 Low Porch Records,2023 Low Porch Records,Folk,1,Hollow Window,,The Porch Lights,,USS1Z2300030,4:49,Yes,English,Hank Miller; Ruth Adler\r\nLucky Signal,614141000241,Night Ferry,4/3/2023,2023-03-24,Single,Low Porch Records,2023 Low Porch Records,2023 Low Porch Records,Electronic,1,Lucky Signal,,Night Ferry,,USS1Z2300031,3:53,No,English,Lena Frost; Marco Silva\r\nBorrowed Kitchen,614141000258,Café Lumen,2023-03-31,2023-03-31,EP,Low Porch Records,2023 Low Porch Records,(C) 2023 Low Porch Records,Jazz,1,Open Lullaby,,Café Lumen,,USS1Z2300033,3:51,No,English,André Laurent\r\nBorrowed Kitchen,614141000258,Café Lumen,2023-03-31,2023-03-31,EP,Low Porch Records,2023 Low Porch Records,(C) 2023 Low Porch Records,Jazz,2,Lost Staircase,,Café Lumen,,USS1Z2300032,4:17,No,English,André Laurent\r\nBorrowed Kitchen,614141000258,Café Lumen,2023-03-31,2023-03-31,EP,Low Porch Records,2023 Low Porch Records,(C) 2023 Low Porch Records,Jazz,3,Last Balcony,,Café Lumen,Wild Acre,USS1Z2300034,2:37,No,English,André Laurent\r\nBorrowed Kitchen,614141000258,Café Lumen,2023-03-31,2023-03-31,EP,Low Porch Records,2023 Low Porch Records,(C) 2023 Low Porch Records,Jazz,4,Lost Signal,,Café Lumen,,USS1Z2300035,3:52,No,English,André Laurent\r\nBorrowed Kitchen,614141000258,Café Lumen,2023-03-31,2023-03-31,EP,Low Porch Records,2023 Low Porch Records,(C) 2023 Low Porch Records,Jazz,5,Last Season,,Café Lumen,,USS1Z2300037,3:20,No,English,André Laurent\r\nBorrowed Kitchen,614141000258,Café Lumen,2023-03-31,2023-03-31,EP,Low Porch Records,2023 Low Porch Records,(C) 2023 Low Porch Records,Jazz,6,Golden Road,,Café Lumen,,USS1Z2300036,3:46,Yes,English,André Laurent\r\nBroken River,614141000265,DJ Sundown,2023-05-19,2023-05-19,EP,Low Porch Records,2023 Low Porch Records,2023 Low Porch Records,Dance,1,Crooked Garden ft. Cole Rivers,,DJ Sundown,,USS1Z2300038,2:29,No,English,Omar Reid\r\nBroken River,614141000265,DJ Sundown,2023-05-19,2023-05-19,EP,Low Porch Records,2023 Low Porch Records,2023 Low Porch Records,Dance,2,Midnight Station - Extended Mix,,DJ Sundown,,USS1Z2590002,4:16,No,English,Omar Reid\r\nBroken River,614141000265,DJ Sundown,2023-05-19,2023-05-19,EP,Low Porch Records,2023 Low Porch Records,2023 Low Porch Records,Dance,3,Long Station (Original Mix),,DJ Sundown,,USS1Z2300039,2:21,No,English,Omar Reid\r\nBroken River,614141000265,DJ Sundown,2023-05-19,2023-05-19,EP,Low Porch Records,2023 Low Porch Records,2023 Low Porch Records,Dance,4,Borrowed Lullaby,,DJ Sundown,,USS1Z2300042,3:59,No,English,Omar Reid\r\nBroken River,614141000265,DJ Sundown,2023-05-19,2023-05-19,EP,Low Porch Records,2023 Low Porch Records,2023 Low Porch Records,Dance,5,Lucky Mirror,,DJ Sundown,,USS1Z2300043,4:24,No,English,Omar Reid\r\nBroken River,614141000265,DJ Sundown,2023-05-19,2023-05-19,EP,Low Porch Records,2023 Low Porch Records,2023 Low Porch Records,Dance,6,Midnight Signal,,DJ Sundown,,USS1Z2300040,3:48,No,English,Omar Reid\r\nLast Kitchen,614141000272,Nora Vale,2023-06-30,2023-06-30,Single,Low Porch Records,2023 Low Porch Records,2023 Low Porch Records,Singer/Songwriter,1,Last Kitchen,,Nora Vale,,USS1Z2300044,3:25,Yes,English,Nora Vale\r\nBorrowed Balcony,614141000289,Wild Acre,2023-06-30,2023-06-30,Single,Low Porch Records,2023 Low Porch Records,2023 Low Porch Records,Rock,1,Borrowed Balcony,,Wild Acre,,USS1Z2300045,3:54,No,English,Dean Foster; Kelly Marsh\r\nQuiet Road,614141000296,Harbor Kids,2023-07-14,2023-07-14,EP,Low Porch Records,2023 Low Porch Records,2023 Low Porch Records,Indie,1,Winter Kitchen,,Harbor Kids,,US-S1Z-23-00048,3:59,No,English,Sam Whitlow; Jenny Cho\r\nQuiet Road,614141000296,Harbor Kids,2023-07-14,2023-07-14,EP,Low Porch Records,2023 Low Porch Records,2023 Low Porch Records,Indie,2,Last Window,,Harbor Kids,,US-S1Z-23-00050,4:09,No,English,Sam Whitlow; Jenny Cho\r\nQuiet Road,614141000296,Harbor Kids,2023-07-14,2023-07-14,EP,Low Porch Records,2023 Low Porch Records,2023 Low Porch Records,Indie,3,Painted Garden,,Harbor Kids,,US-S1Z-23-00049,3:12,Yes,English,Sam Whitlow; Jenny Cho\r\nQuiet Road,614141000296,Harbor Kids,2023-07-14,2023-07-14,EP,Low Porch Records,2023 Low Porch Records,2023 Low Porch Records,Indie,4,Slow Lullaby,,Harbor Kids,,US-S1Z-23-00046,3:51,Yes,English,Sam Whitlow; Jenny Cho\r\nQuiet Road,614141000296,Harbor Kids,2023-07-14,2023-07-14,EP,Low Porch Records,2023 Low Porch Records,2023 Low Porch Records,Indie,5,Painted Avenue,,Harbor Kids,,US-S1Z-23-00047,3:31,Yes,English,Sam Whitlow; Jenny Cho\r\nBorrowed Window,614141000302,Night Ferry,2023-07-21,2023-07-21,EP,Low Porch Records,2023 Low Porch Records,2023 Low Porch Records,Electronic,1,Lost Kitchen,,Night Ferry,,USS1Z2300053,4:06,No,English,Lena Frost; Marco Silva\r\nBorrowed Window,614141000302,Night Ferry,2023-07-21,2023-07-21,EP,Low Porch Records,2023 Low Porch Records,2023 Low Porch Records,Electronic,2,Long Garden,,Night Ferry,,USS1Z2300051,2:23,No,English,Lena Frost; Marco Silva\r\nBorrowed Window,614141000302,Night Ferry,2023-07-21,2023-07-21,EP,Low Porch Records,2023 Low Porch Records,2023 Low Porch Records,Electronic,3,Summer Station,,Night Ferry,,USS1Z2300054,3:57,No,English,Lena Frost; Marco Silva\r\nBorrowed Window,614141000302,Night Ferry,2023-07-21,2023-07-21,EP,Low Porch Records,2023 Low Porch Records,2023 Low Porch Records,Electronic,4,Paper Balcony,,Night Ferry,,USS1Z2300055,2:45,No,English,Lena Frost; Marco Silva\r\nBorrowed Window,614141000302,Night Ferry,2023-07-21,2023-07-21,EP,Low Porch Records,2023 Low Porch Records,2023 Low Porch Records,Electronic,5,Quiet Season,,Night Ferry,,USS1Z2300052,3:43,No,English,Lena Frost; Marco Silva\r\nLost Season,614141000319,Silver Maple,2023-08-04,2023-08-04,Single,Low Porch Records,2023 Low Porch Records,2023 Low Porch Records,Country,1,Lost Season,,Silver Maple,,USS1Z2300056,4:49,No,English,Wade Tucker\r\nEarly Window,614141000326,Tin Lanterns,2023-08-18,2023-08-18,EP,Low Porch Records,2023 Low Porch Records,2023 Low Porch Records,Alternative,1,Painted Staircase,,Tin Lanterns,,USS1Z2300058,3:21,No,English,Pete Novak; Gail Winters\r\nEarly Window,614141000326,Tin Lanterns,2023-08-18,2023-08-18,EP,Low Porch Records,2023 Low Porch Records,2023 Low Porch Records,Alternative,3,Lost Balcony,,Tin Lanterns,,USS1Z2300059,3:13,No,English,Pete Novak; Gail Winters\r\nEarly Window,614141000326,Tin Lanterns,2023-08-18,2023-08-18,EP,Low Porch Records,2023 Low Porch Records,2023 Low Porch Records,Alternative,4,Second River,,Tin Lanterns,,USS1Z2300057,4:34,No,English,Pete Novak; Gail Winters\r\nEarly Window,614141000326,Tin Lanterns,2023-08-18,2023-08-18,EP,Low Porch Records,2023 Low Porch Records,2023 Low Porch Records,Alternative,5,Summer Window,,Tin Lanterns,,USS1Z2300060,3:00,No,English,Pete Novak; Gail Winters\r\nCrooked Weather,614141000333,Harbor Kids,2023-11-17,2023-11-17,Album,Low Porch Records,2023 Low Porch Records,2023 Low Porch Records,Indie,1,Lucky Season,,Harbor Kids,,USS1Z2200008,4:26,No,English,Sam Whitlow; Jenny Cho\r\nCrooked Weather,614141000333,Harbor Kids,2023-11-17,2023-11-17,Album,Low Porch Records,2023 Low Porch Records,2023 Low Porch Records,Indie,2,Slow Mirror,,Harbor Kids,,USS1Z2300068,2:29,No,English,Sam Whitlow; Jenny Cho\r\nCrooked Weather,614141000333,Harbor Kids,2023-11-17,2023-11-17,Album,Low Porch Records,2023 Low Porch Records,2023 Low Porch Records,Indie,3,Second Window,,Harbor Kids,,USS1Z2300064,2:28,No,English,Sam Whitlow; Jenny Cho\r\nCrooked Weather,614141000333,Harbor Kids,2023-11-17,2023-11-17,Album,Low Porch Records,2023 Low Porch Records,2023 Low Porch Records,Indie,4,Open Window,,Harbor Kids,,USS1Z2300065,2:51,No,English,Sam Whitlow; Jenny Cho\r\nCrooked Weather,614141000333,Harbor Kids,2023-11-17,2023-11-17,Album,Low Porch Records,2023 Low Porch Records,2023 Low Porch Records,Indie,5,Yellow Highway,,Harbor Kids,,USS1Z2200018,2:57,Yes,English,Sam Whitlow; Jenny Cho\r\nCrooked Weather,614141000333,Harbor Kids,2023-11-17,2023-11-17,Album,Low Porch Records,2023 Low Porch Records,2023 Low Porch Records,Indie,6,Lucky Garden,,Harbor Kids,,USS1Z2300070,4:03,No,English,Sam Whitlow; Jenny Cho\r\nCrooked Weather,614141000333,Harbor Kids,2023-11-17,2023-11-17,Album,Low Porch Records,2023 Low Porch Records,2023 Low Porch Records,Indie,7,Quiet Avenue,,Harbor Kids,,USS1Z2300069,4:49,No,English,Sam Whitlow; Jenny Cho\r\nCrooked Weather,614141000333,Harbor Kids,2023-11-17,2023-11-17,Album,Low Porch Records,2023 Low Porch Records,2023 Low Porch Records,Indie,8,Broken Station,,Harbor Kids,,USS1Z2300066,3:45,No,English,Sam Whitlow; Jenny Cho\r\nCrooked Weather,614141000333,Harbor Kids,2023-11-17,2023-11-17,Album,Low Porch Records,2023 Low Porch Records,2023 Low Porch Records,Indie,9,Winter Letter,,Harbor Kids,,USS1Z2300067,3:36,No,English,Sam Whitlow; Jenny Cho\r\nCrooked Weather,614141000333,Harbor Kids,2023-11-17,2023-11-17,Album,Low Porch Records,2023 Low Porch Records,2023 Low Porch Records,Indie,10,Summer Kitchen,,Harbor Kids,,USS1Z2300071,2:48,No,English,Sam Whitlow; Jenny Cho\r\nElectric Avenue,614141000340,Tin Lanterns,2023-12-15,2023-12-15,Album,Low Porch Records,2023 Low Porch Records,2023 Low Porch Records,alternative,1,Hollow Garden,,Tin Lanterns,,USS1Z2300078,4:44,Yes,English,Pete Novak; Gail Winters\r\nElectric Avenue,614141000340,Tin Lanterns,2023-12-15,2023-12-15,Album,Low Porch Records,2023 Low Porch Records,2023 Low Porch Records,alternative,2,Slow Signal,,Tin Lanterns,,USS1Z2300076,4:08,No,English,Pete Novak; Gail Winters\r\nElectric Avenue,614141000340,Tin Lanterns,2023-12-15,2023-12-15,Album,Low Porch Records,2023 Low Porch Records,2023 Low Porch Records,alternative,3,Summer Balcony,,Tin Lanterns,,USS1Z2200022,2:56,No,English,Pete Novak; Gail Winters\r\nElectric Avenue,614141000340,Tin Lanterns,2023-12-15,2023-12-15,Album,Low Porch Records,2023 Low Porch Records,2023 Low Porch Records,alternative,4,Lucky Staircase,,Tin Lanterns,,USS1Z2300079,3:33,No,English,Pete Novak; Gail Winters\r\nElectric Avenue,614141000340,Tin Lanterns,2023-12-15,2023-12-15,Album,Low Porch Records,2023 Low Porch Records,2023 Low Porch Records,alternative,5,Early Mirror,,Tin Lanterns,,USS1Z2300075,4:34,No,English,Pete Novak; Gail Winters\r\nElectric Avenue,614141000340,Tin Lanterns,2023-12-15,2023-12-15,Album,Low Porch Records,2023 Low Porch Records,2023 Low Porch Records,alternative,6,Midnight Balcony,,Tin Lanterns,,USS1Z2300074,3:32,Yes,English,Pete Novak; Gail Winters\r\nElectric Avenue,614141000340,Tin Lanterns,2023-12-15,2023-12-15,Album,Low Porch Records,2023 Low Porch Records,2023 Low Porch Records,alternative,7,Painted Lullaby,,Tin Lanterns,,USS1Z2200007,4:25,No,English,Pete Novak; Gail Winters\r\nElectric Avenue,614141000340,Tin Lanterns,2023-12-15,2023-12-15,Album,Low Porch Records,2023 Low Porch Records,2023 Low Porch Records,alternative,8,Summer Mirror,,Tin Lanterns,,USS1Z2300080,3:41,No,English,Pete Novak; Gail Winters\r\nElectric Avenue,614141000340,Tin Lanterns,2023-12-15,2023-12-15,Album,Low Porch Records,2023 Low Porch Records,2023 Low Porch Records,alternative,9,Second Balcony,,Tin Lanterns,,USS1Z2300077,2:29,No,English,Pete Novak; Gail Winters\r\nQuiet Kitchen,614141000357,Wild Acre,2024-01-05,2024-01-05,Album,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Rock,1,Borrowed Road,,Wild Acre,,USS1Z2400084,4:34,No,English,Dean Foster; Kelly Marsh\r\nQuiet Kitchen,614141000357,Wild Acre,2024-01-05,2024-01-05,Album,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Rock,2,Northern Station,,Wild Acre,,USS1Z2400083,4:39,No,English,Dean Foster; Kelly Marsh\r\nQuiet Kitchen,614141000357,Wild Acre,2024-01-05,2024-01-05,Album,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Rock,3,Midnight Staircase,,Wild Acre,,USS1Z2400081,4:22,No,English,Dean Foster; Kelly Marsh\r\nQuiet Kitchen,614141000357,Wild Acre,2024-01-05,2024-01-05,Album,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Rock,4,Borrowed Mirror,,Wild Acre,,USS1Z2400082,3:43,Yes,English,Dean Foster; Kelly Marsh\r\nQuiet Kitchen,614141000357,Wild Acre,2024-01-05,2024-01-05,Album,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Rock,5,Quiet Harbor,,Wild Acre,,USS1Z2400085,2:49,No,English,Dean Foster; Kelly Marsh\r\nMidnight Highway,614141000364,June Harper,2024-01-12,2024-01-12,Single,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Pop,1,Midnight Highway,,June Harper,,USS1Z2400086,3:06,No,English,June Harper; Tasha Greene\r\nEarly Harbor,614141000371,Silver Maple,2024-01-12,2024-01-12,EP,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Country,1,Paper Road,,Silver Maple,,USS1Z2400087,2:15,No,English,Wade Tucker\r\nEarly Harbor,614141000371,Silver Maple,2024-01-12,2024-01-12,EP,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Country,2,Hollow Staircase,,Silver Maple,,USS1Z2400091,2:46,Yes,English,Wade Tucker\r\nEarly Harbor,614141000371,Silver Maple,2024-01-12,2024-01-12,EP,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Country,3,Midnight Avenue,,Silver Maple,,USS1Z2400092,3:58,No,English,Wade Tucker\r\nEarly Harbor,614141000371,Silver Maple,2024-01-12,2024-01-12,EP,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Country,4,Yellow Station,,Silver Maple,,USS1Z2400089,4:29,Yes,English,Wade Tucker\r\nEarly Harbor,614141000371,Silver Maple,2024-01-12,2024-01-12,EP,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Country,5,Hollow River,,Silver Maple,,USS1Z2400090,2:36,No,English,Wade Tucker\r\nEarly Harbor,614141000371,Silver Maple,2024-01-12,2024-01-12,EP,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Country,6,Electric Signal,,Silver Maple,,USS1Z2400088,2:26,No,English,Wade Tucker\r\nLucky River,614141000388,The Porch Lights,2024-01-19,2024-01-19,Single,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Folk,1,Lucky River,,The Porch Lights,,USS1Z2400093,3:35,No,English,Hank Miller; Ruth Adler\r\nBroken Highway,614141000395,Café Lumen,2024-02-16,2024-02-16,Album,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Jazz,1,Quiet Letter,,CafÃ© Lumen,,USS1Z2400095,2:28,No,English,André Laurent\r\nBroken Highway,614141000395,Café Lumen,2024-02-16,2024-02-16,Album,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Jazz,2,Winter Signal,,CafÃ© Lumen,,USS1Z2400098,2:32,No,English,André Laurent\r\nBroken Highway,614141000395,Café Lumen,2024-02-16,2024-02-16,Album,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Jazz,3,Broken Lullaby,,CafÃ© Lumen,,USS1Z2400097,3:39,No,English,André Laurent\r\nBroken Highway,614141000395,Café Lumen,2024-02-16,2024-02-16,Album,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Jazz,4,Second Radio,,Café Lumen,,USS1Z2400099,2:16,No,English,André Laurent\r\nBroken Highway,614141000395,Café Lumen,2024-02-16,2024-02-16,Album,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Jazz,5,Empty Mirror,,Café Lumen,,USS1Z2400105,3:27,No,English,AndrÃ© Laurent\r\nBroken Highway,614141000395,Café Lumen,2024-02-16,2024-02-16,Album,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Jazz,6,Distant Road,,Café Lumen,,USS1Z2400102,3:46,No,English,André Laurent\r\nBroken Highway,614141000395,Café Lumen,2024-02-16,2024-02-16,Album,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Jazz,7,Summer Season,,Café Lumen,,USS1Z2400100,2:38,No,English,André Laurent\r\nBroken Highway,614141000395,Café Lumen,2024-02-16,2024-02-16,Album,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Jazz,8,Hollow Harbor,,Café Lumen,,USS1Z2400103,3:49,No,English,André Laurent\r\nBroken Highway,614141000395,Café Lumen,2024-02-16,2024-02-16,Album,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Jazz,9,Empty Road,,Café Lumen,,USS1Z2400104,2:25,No,English,André Laurent\r\nBroken Highway,614141000395,Café Lumen,2024-02-16,2024-02-16,Album,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Jazz,10,Winter Station,,Café Lumen,,USS1Z2400101,2:47,No,English,André Laurent\r\nBroken Highway,614141000395,Café Lumen,2024-02-16,2024-02-16,Album,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Jazz,11,Lost Window,,Café Lumen,,USS1Z2200016,3:37,No,English,André Laurent\r\nBroken Highway,614141000395,Café Lumen,2024-02-16,2024-02-16,Album,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Jazz,12,Northern Garden,,Café Lumen,,USS1Z2400096,3:55,No,English,André Laurent\r\nNorthern Harbor,614141000401,Night Ferry,2024-02-23,2024-02-23,Album,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Electronic,1,Borrowed Garden,,Night Ferry,,USS1Z2400111,0:24,No,English,Lena Frost; Marco Silva\r\nNorthern Harbor,614141000401,Night Ferry,2024-02-23,2024-02-23,Album,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Electronic,2,Lucky Signal,,Night Ferry,,USS1Z2300031,3:53,No,English,Lena Frost; Marco Silva\r\nNorthern Harbor,614141000401,Night Ferry,2024-02-23,2024-02-23,Album,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Electronic,3,Crooked Engine,,Night Ferry,,USS1Z2400112,3:29,No,English,Lena Frost; Marco Silva\r\nNorthern Harbor,614141000401,Night Ferry,2024-02-23,2024-02-23,Album,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Electronic,4,Second Weather,,Night Ferry,,USS1Z2300031,3:07,No,English,Lena Frost; Marco Silva\r\nNorthern Harbor,614141000401,Night Ferry,2024-02-23,2024-02-23,Album,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Electronic,5,Golden Station,,Night Ferry,,USS1Z2400115,4:30,No,English,Lena Frost; Marco Silva\r\nNorthern Harbor,614141000401,Night Ferry,2023-12-01,2024-02-23,Album,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Electronic,6,Crooked Lullaby,,Night Ferry,,USS1Z2200004,3:12,No,English,Lena Frost; Marco Silva\r\nNorthern Harbor,614141000401,Night Ferry,2024-02-23,2024-02-23,Album,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Electronic,7,Track 7,,Night Ferry,,USS1Z2400114,3:53,No,English,Lena Frost; Marco Silva\r\nNorthern Harbor,614141000401,Night Ferry,2024-02-23,2024-02-23,Album,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Electronic,8,Open Letter,,Night Ferry,,USS1Z2400109,4:43,No,English,Lena Frost; Marco Silva\r\nNorthern Harbor,614141000401,Night Ferry,2024-02-23,2024-02-23,Album,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Electronic,9,Lucky Balcony,,Night Ferry,,USS1Z2400113,4:30,No,English,Lena Frost; Marco Silva\r\nNorthern Harbor,614141000401,Night Ferry,2024-02-23,2024-02-23,Album,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Electronic,10,Paper River,,Night Ferry,,USS1Z2200015,4:35,No,English,Lena Frost; Marco Silva\r\nCrooked Staircase,614141000418,Nora Vale,2024-05-10,2024-05-10,EP,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Singer/Songwriter,1,Lucky Avenue,,Nora Vale,,USS1Z2400116,4:10,No,English,Nora Vale\r\nCrooked Staircase,614141000418,Nora Vale,2024-05-10,2024-05-10,EP,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Singer/Songwriter,2,Lucky Weather,,Nora Vale,,USS1Z2400119,2:47,No,English,Nora Vale\r\nCrooked Staircase,614141000418,Nora Vale,2024-05-10,2024-05-10,EP,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Singer/Songwriter,3,Painted Harbor,,Nora Vale,,USS1Z2400118,2:50,No,English,Nora Vale\r\nCrooked Staircase,614141000418,Nora Vale,2024-05-10,2024-05-10,EP,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Singer/Songwriter,4,Golden Engine,,Nora Vale,,USS1Z2400117,3:13,No,English,Nora Vale\r\nEmpty Kitchen,614141000425,June Harper,2024-07-26,2024-07-26,Single,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Pop,1,Empty Kitchen ,,June Harper,,USS1Z2400120,2:55,Yes,English,June Harper; Tasha Greene\r\nOpen Avenue,614141000432,Silver Maple,2024-08-30,2024-08-30,Album,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Country,1,Slow Weather,,Silver Maple,,USS1Z2400130,3:30,No,English,Wade Tucker\r\nOpen Avenue,614141000432,Silver Maple,2024-08-30,2024-08-30,Album,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Country,2,Distant Mirror,,Silver Maple,,USS1Z2400127,2:33,No,English,Wade Tucker\r\nOpen Avenue,614141000432,Silver Maple,2024-08-30,2024-08-30,Album,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Country,3,Hollow Balcony,,Silver Maple,,USS1Z2400128,2:19,No,English,Wade Tucker\r\nOpen Avenue,614141000432,Silver Maple,2024-08-30,2024-08-30,Album,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Country,4,Slow River,,Silver Maple,,USS1Z2400123,3:19,No,English,Wade Tucker\r\nOpen Avenue,614141000432,Silver Maple,2024-08-30,2024-08-30,Album,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Country,5,Painted Mirror,,Silver Maple,,USS1Z2200021,4:43,No,English,Wade Tucker\r\nOpen Avenue,614141000432,Silver Maple,2024-08-30,2024-08-30,Album,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Country,6,Second Season,,Silver Maple,,USS1Z2400126,2:14,No,English,Wade Tucker\r\nOpen Avenue,614141000432,Silver Maple,2024-08-30,2024-08-30,Album,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Country,7,Lost Harbor,,Silver Maple,,USS1Z2400124,4:12,No,English,Wade Tucker\r\nOpen Avenue,614141000432,Silver Maple,2024-08-30,2024-08-30,Album,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Country,8,Electric Engine,,Silver Maple,,USS1Z2400125,4:40,No,English,Wade Tucker\r\nOpen Avenue,614141000432,Silver Maple,2024-08-30,2024-08-30,Album,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Country,9,Quiet Mirror,,Silver Maple,,USS1Z2400129,2:50,No,English,Wade Tucker\r\nOpen Avenue,614141000432,Silver Maple,2024-08-30,2024-08-30,Album,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Country,10,Lost Season,,Silver Maple,,USS1Z2300056,4:49,No,English,Wade Tucker\r\nLucky Road,614141000449,The Porch Lights,2024-09-06,2024-09-06,EP,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Folk,1,Last River,,The Porch Lights,,USS1Z2400131,2:41,No,English,Hank Miller; Ruth Adler\r\nLucky Road,614141000449,The Porch Lights,2024-09-06,2024-09-06,EP,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Folk,2,Borrowed Station,,The Porch Lights,,USS1Z2400133,4:07,No,English,Hank Miller; Ruth Adler\r\nLucky Road,614141000449,The Porch Lights,2024-09-06,2024-09-06,EP,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Folk,3,Slow Harbor,,The Porch Lights,,USS1Z2400134,3:02,No,English,Hank Miller; Ruth Adler\r\nLucky Road,614141000449,The Porch Lights,2024-09-06,2024-09-06,EP,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Folk,4,Distant Avenue,,The Porch Lights,Café Lumen,USS1Z2400132,4:11,No,English,Hank Miller; Ruth Adler\r\nBroken Signal,614141000456,Wild Acre,2024-11-29,2024-11-29,Album,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Rock,1,Early Balcony,,Wild Acre,,USS1Z2400140,4:10,No,English,Dean Foster; Kelly Marsh\r\nBroken Signal,614141000456,Wild Acre,2024-11-29,2024-11-29,Album,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Rock,2,Second Mirror,,Wild Acre,Nora Vale,USS1Z2200020,3:33,No,English,Dean Foster; Kelly Marsh\r\nBroken Signal,614141000456,Wild Acre,2024-11-29,2024-11-29,Album,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Rock,3,Empty Staircase,,Wild Acre,,,2:55,No,English,Dean Foster; Kelly Marsh\r\nBroken Signal,614141000456,Wild Acre,2024-11-29,2024-11-29,Album,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Rock,4,Distant Station,,Wild Acre,,USS1Z2400142,2:34,No,English,Dean Foster; Kelly Marsh\r\nBroken Signal,614141000456,Wild Acre,2024-11-29,2024-11-29,Album,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Rock,5,Lost Mirror,,Wild Acre,,USS1Z2400139,3:34,No,English,\r\nBroken Signal,614141000456,Wild Acre,2024-11-29,2024-11-29,Album,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Rock,6,Last Mirror,,Wild Acre,,USS1Z2400138,2:58,No,English,Dean Foster; Kelly Marsh\r\nBroken Signal,614141000456,Wild Acre,2024-11-29,2024-11-29,Album,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Rock,7,Hollow Letter,,Wild Acre,,,3:50,No,English,Dean Foster; Kelly Marsh\r\nBroken Signal,614141000456,Wild Acre,2024-11-29,2024-11-29,Album,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Rock,8,Painted Highway,,Wild Acre,,USS1Z2400145,3:08,Yes,English,Dean Foster; Kelly Marsh\r\nBroken Signal,614141000456,Wild Acre,2024-11-29,2024-11-29,Album,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Rock,9,Slow Station,,Wild Acre,,USS1Z2400144,4:08,No,English,Dean\r\nBroken Signal,614141000456,Wild Acre,2024-11-29,2024-11-29,Album,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Rock,10,Open Highway,,Wild Acre,,USS1Z2400141,3:47,Yes,English,Dean Foster; Kelly Marsh\r\nBroken Signal,614141000456,Wild Acre,2024-11-29,2024-11-29,Album,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Rock,11,Borrowed Balcony,,Wild Acre,,USS1Z2300045,3:54,No,English,Dean Foster; Kelly Marsh\r\nEarly Lullaby,614141000463,June Harper,2024-12-27,2024-12-27,Album,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Pop,1,Borrowed Radio,,June Harper,,USS1Z2400149,3:55,No,English,June Harper; Tasha Greene\r\nEarly Lullaby,614141000463,June Harper,2024-12-27,2024-12-27,Album,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Pop,2,Last Radio,,June Harper,Cole Rivers,USS1Z2590003,3:27,No,English,June Harper; Tasha Greene\r\nEarly Lullaby,614141000463,June Harper,2024-12-27,2024-12-27,Album,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Pop,3,Slow Balcony,,June Harper,,USS1Z2400153,3:28,No,English,June Harper; Tasha Greene\r\nEarly Lullaby,614141000463,June Harper,2024-12-27,2024-12-27,Album,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Pop,4,Summer Weather,,June Harper,,USS1Z2400152,2:14,,English,June Harper; Tasha Greene\r\nEarly Lullaby,614141000463,June Harper,2024-12-27,2024-12-27,Album,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Pop,5,Midnight Highway,,June Harper,,USS1Z2400086,3:06,No,English,June Harper; Tasha Greene\r\nEarly Lullaby,614141000463,June Harper,2024-12-27,2024-12-27,Album,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Pop,6,Quiet Highway,,June Harpr,,USS1Z2400157,3:26,No,English,June Harper; Tasha Greene\r\nEarly Lullaby,614141000463,June Harper,2024-12-27,2024-12-27,Album,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Pop,7,Last Signal,,June Harper,,USS1Z2400150,4:46,No,English,June Harper; Tasha Greene\r\nEarly Lullaby,614141000463,June Harper,2024-12-27,2024-12-27,Album,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Pop,8,Empty Kitchen,,June Harper,,USS1Z2400120,2:55,Yes,English,June Harper; Tasha Greene\r\nEarly Lullaby,614141000463,June Harper,2024-12-27,2024-12-27,Album,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Pop,9,Distant Balcony,,June Harper,,USS1Z2400156,2:50,No,English,June Harper; Tasha Greene\r\nEarly Lullaby,614141000463,June Harper,2024-12-27,2024-12-27,Album,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Pop,10,Slow Window,,June Harper,,USS1Z2400154,3:46,No,English,June Harper; Tasha Greene\r\nEarly Lullaby,614141000463,June Harper,2024-12-27,2024-12-27,Album,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Pop,11,Midnight Lullaby,,June Harper,,USS1Z2400155,3:25,No,English,June Harper; Tasha Greene\r\nEarly Lullaby,614141000463,June Harper,2024-12-27,2024-12-27,Album,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Pop,12,Winter Mirror,,June Harper,,USS1Z2400151,3:12,No,English,June Harper; Tasha Greene\r\nLucky Harbor,614141000470,The Porch Lights,2025-02-07,2025-02-07,Album,Low Porch Records,2025 Low Porch Records,2025 Low Porch Records,Folk,1,Electric Station,,The Porch Lights,,USS1Z2500165,4:35,No,English,Hank Miller; Ruth Adler\r\nLucky Harbor,614141000470,The Porch Lights,2025-02-07,2025-02-07,Album,Low Porch Records,2025 Low Porch Records,2025 Low Porch Records,Folk,2,Broken Radio,,THE PORCH LIGHTS,,USS1Z2500161,2:44,No,English,Hank Miller; Ruth Adler\r\nLucky Harbor,614141000470,The Porch Lights,2025-02-07,2025-02-07,Album,Low Porch Records,2025 Low Porch Records,2025 Low Porch Records,Folk,3,Painted Signal,,The Porch Lights,,USS1Z2500166,4:33,No,English,Hank Miller; Ruth Adler\r\nLucky Harbor,614141000470,The Porch Lights,2025-02-07,2025-02-07,Album,Low Porch Records,2025 Low Porch Records,2025 Low Porch Records,Folk,4,Electric Mirror (feat. Nora Vale),,The Porch Lights,,USS1Z2500164,4:05,No,English,Hank Miller; Ruth Adler\r\nLucky Harbor,614141000470,The Porch Lights,2025-02-07,2025-02-07,Album,Low Porch Records,2025 Low Porch Records,2025 Low Porch Records,Folk,5,Empty Garden,,The Porch Lights,,USS1Z2500167,3:35,No,English,Hank Miller; Ruth Adler\r\nLucky Harbor,614141000470,The Porch Lights,2025-02-07,2025-02-07,Album,Low Porch Records,2025 Low Porch Records,2025 Low Porch Records,Folk,6,Lucky River (Live),,The Porch Lights,,USS1Z2590001,3:35,No,English,Hank Miller; Ruth Adler\r\nLucky Harbor,614141000470,The Porch Lights,2025-02-07,2025-02-07,Album,Low Porch Records,2025 Low Porch Records,2025 Low Porch Records,Folk,7,Crooked Signal,,The Porch Lights,,USS1Z2500163,3:42,No,English,Hank Miller; Ruth Adler\r\nLucky Harbor,614141000470,The Porch Lights,2025-02-07,2025-02-07,Album,Low Porch Records,2025 Low Porch Records,2025 Low Porch Records,Folk,8,Open Signal,,The Porch Lights,,USS1Z25O0162,3:35,No,English,Hank Miller; Ruth Adler\r\nLucky Harbor,614141000470,The Porch Lights,2025-02-07,2025-02-07,Album,Low Porch Records,2025 Low Porch Records,2025 Low Porch Records,Folk,9,Long Road,,The Porch Lights,,USS1Z2200009,4:46,No,English,Hank Miller; Ruth Adler\r\nLucky Harbor,614141000470,The Porch Lights,2025-02-07,2025-02-07,Album,Low Porch Records,2025 Low Porch Records,2025 Low Porch Records,Folk,10,Hollow Window,,The Porch Lights,,USS1Z2300030,4:49,Yes,English,Hank Miller; Ruth Adler\r\nOpen Staircase,614141000487,Nora Vale,2025-03-21,2025-03-21,Album,Low Porch Records,2025 Low Porch Records,2025 Low Porch Records,Singer/Songwriter,1,Empty Lullaby,,Nora Vale,,USS1Z2500176,4:35,No,English,Nora Vale\r\nOpen Staircase,614141000487,Nora Vale,2025-03-21,2025-03-21,Album,Low Porch Records,2025 Low Porch Records,2025 Low Porch Records,Singer/Songwriter,2,Paper Kitchen,,Nora Vale,,USS1Z2500171,3:53,No,English,Nora Vale\r\nOpen Staircase,614141000487,Nora Vale,2025-03-21,2025-03-21,Album,Low Porch Records,2025 Low Porch Records,2025 Low Porch Records,Singer/Songwriter,3,Lucky Postcard,,Nora Vale,,USS1Z2200005,2:41,No,English,Nora Vale\r\nOpen Staircase,614141000487,Nora Vale,2025-03-21,2025-03-21,Album,Low Porch Records,2025 Low Porch Records,2025 Low Porch Records,Singer/Songwriter,4,Lost Garden,,Nora Vale,,USS1Z2500174,2:14,No,English,Nora Vale\r\nOpen Staircase,614141000487,Nora Vale,2025-03-21,2025-03-21,Album,Low Porch Records,2025 Low Porch Records,2025 Low Porch Records,Singer/Songwriter,5,Early Staircase,,Nora Vale,,USS1Z2500172,2:45,No,English,Nora Vale\r\nOpen Staircase,614141000487,Nora Vale,2025-03-21,2025-03-21,Album,Low Porch Records,2025 Low Porch Records,2025 Low Porch Records,Singer/Songwriter,6,Last Staircase,,Nora Vale,,USS1Z2200017,4:13,Yes,English,Nora Vale\r\nOpen Staircase,614141000487,Nora Vale,2025-03-21,2025-03-21,Album,Low Porch Records,2025 Low Porch Records,2025 Low Porch Records,Singer/Songwriter,7,Golden Postcard,,Nora Vale,,USS1Z2500175,2:18,No,English,Nora Vale\r\nOpen Staircase,614141000487,Nora Vale,2025-03-21,2025-03-21,Album,Low Porch Records,2025 Low Porch Records,2025 Low Porch Records,Singer/Songwriter,8,Last Kitchen,,Nora Vale,,USS1Z2300044,3:25,Yes,English,Nora Vale\r\nOpen Staircase,614141000487,Nora Vale,2025-03-21,2025-03-21,Album,Low Porch Records,2025 Low Porch Records,2025 Low Porch Records,Singer/Songwriter,9,Empty Harbor,,Nora Vale,,USS1Z2500173,3:47,No,English,Nora Vale\r\n","skip":[],"tables":{"rules":[{"id":"isrc-missing","group":"Codes","level":"error","title":"No ISRC","why":"The ISRC is the code that ties a play to a recording. Without one, there's nothing to match.","source":"ISRC standard","url":"https://isrc.ifpi.org/isrc-standard/structure"},{"id":"isrc-format","group":"Codes","level":"error","title":"ISRC isn't valid","why":"An ISRC is two letters, three letters or numbers, then seven numbers. One wrong character points to nothing, or to somebody else's song.","source":"ISRC standard","url":"https://isrc.ifpi.org/isrc-standard/structure"},{"id":"isrc-shared","group":"Codes","level":"error","title":"One ISRC on two recordings","why":"Two different recordings can't share a code. One of them ends up with the other's plays.","source":"ISRC bulletin 2015/01","url":"https://isrc.ifpi.org/images/downloads/Bulletin_2015-01_-_Validating_ISRC_Codes.pdf"},{"id":"isrc-split","group":"Codes","level":"warning","title":"Two ISRCs on one recording","why":"A recording keeps its ISRC for life, even when it comes out again on an album. With two codes, its plays get counted in two places.","source":"ISRC FAQ","url":"https://isrc.ifpi.org/faq"},{"id":"upc-missing","group":"Codes","level":"warning","title":"No barcode","why":"Every release needs its own barcode (UPC). Most distributors will assign one, so check before it goes out."},{"id":"upc-format","group":"Codes","level":"error","title":"Barcode isn't valid","why":"A barcode has 12 or 13 numbers, and the last one is worked out from the rest. That's how a typo gets caught.","source":"GS1 check digit","url":"https://www.gs1.org/services/check-digit-calculator"},{"id":"upc-shared","group":"Codes","level":"error","title":"One barcode on two releases","why":"Stores use the barcode to tell releases apart, so the second one can replace the first."},{"id":"upc-mixed","group":"Codes","level":"error","title":"Two barcodes on one release","why":"The release would get split into two."},{"id":"release-mixed","group":"Codes","level":"error","title":"Songs on one release don't agree","why":"The title, date, type and label belong to the whole release, so every song on it needs the same ones."},{"id":"code-style","group":"Codes","level":"warning","title":"Code has extra characters","why":"The dashes and spaces are only there to make a code easier to read. They aren't part of it.","source":"ISRC bulletin 2015/01","url":"https://isrc.ifpi.org/images/downloads/Bulletin_2015-01_-_Validating_ISRC_Codes.pdf"},{"id":"missing-name","group":"Names and titles","level":"error","title":"Blank title or artist","why":"Nothing can go out without these."},{"id":"placeholder","group":"Names and titles","level":"error","title":"Filler text","why":"Somebody meant to come back to this one. Stores turn down titles like \"Track 1\" and credits like \"TBD\".","source":"Apple Music Style Guide 2.18 and 3.1","url":"https://help.apple.com/itc/musicstyleguide/en.lproj/static.html"},{"id":"garbled","group":"Names and titles","level":"error","title":"Garbled letters","why":"This happens when a file gets opened with the wrong text setting. Listeners would see it as is."},{"id":"spaces","group":"Names and titles","level":"warning","title":"Extra spaces","why":"They're easy to miss, and they can make one name look like two."},{"id":"title-feat","group":"Names and titles","level":"error","title":"Featured artist in the title","why":"Featured artists have their own field. Spotify doesn't want artist names in titles, and Apple adds them for you.","source":"Spotify metadata guidelines","url":"https://support.spotify.com/us/artists/article/metadata-formatting-guidelines/"},{"id":"title-version","group":"Names and titles","level":"warning","title":"Version in the title","why":"\"Live\" or \"Remix\" goes in the version field, so stores can show it the same way on every song.","source":"Apple Music Style Guide 3.9","url":"https://help.apple.com/itc/musicstyleguide/en.lproj/static.html"},{"id":"title-banned","group":"Names and titles","level":"error","title":"Words stores don't allow in titles","why":"Stores add their own labels for things like \"Explicit\", so these get sent back.","source":"Apple Music Style Guide 3.2 and 6.1","url":"https://help.apple.com/itc/musicstyleguide/en.lproj/static.html"},{"id":"title-case","group":"Names and titles","level":"warning","title":"All caps or all lowercase","why":"Apple doesn't want either one. If it's how the artist writes it, leave it and let your distributor know.","source":"Apple Music Style Guide 3.20","url":"https://help.apple.com/itc/musicstyleguide/en.lproj/static.html"},{"id":"artist-style","group":"Names and titles","level":"error","title":"Artist written two ways","why":"Stores can treat each spelling as a different artist and split their music across two pages.","source":"Apple Music Style Guide 2.1","url":"https://help.apple.com/itc/musicstyleguide/en.lproj/static.html"},{"id":"artist-typo","group":"Names and titles","level":"warning","title":"Artist name might be a typo","why":"It's very close to a name you use a lot more often. It could also be a different artist."},{"id":"artist-combined","group":"Names and titles","level":"warning","title":"Two artists in one field","why":"Each artist needs a separate entry, or the song won't show up on their pages. Bands with \"and\" in the name are fine.","source":"Apple Music Style Guide 2.3","url":"https://help.apple.com/itc/musicstyleguide/en.lproj/static.html"},{"id":"writers-missing","group":"Credits","level":"error","title":"No songwriter","why":"Songwriters get paid separately from the artist. If nobody's listed, nobody can be paid."},{"id":"writers-short","group":"Credits","level":"warning","title":"Songwriter without a full name","why":"One name isn't enough to tell two people apart when royalties go out."},{"id":"date-missing","group":"Dates and rights","level":"error","title":"No release date","why":"Stores need a date to know when it goes live."},{"id":"date-format","group":"Dates and rights","level":"error","title":"Date can't be read for sure","why":"3/4 is March 4 in the US and April 3 almost everywhere else. Year, month, day only reads one way."},{"id":"date-order","group":"Dates and rights","level":"error","title":"Original date is after the release date","why":"The original date is when it first came out anywhere, so it can't be later.","source":"Apple Music Style Guide 5.1","url":"https://help.apple.com/itc/musicstyleguide/en.lproj/static.html"},{"id":"rights-missing","group":"Dates and rights","level":"warning","title":"No copyright line","why":"The P line says who owns the recording, and the C line says who owns the artwork and packaging."},{"id":"rights-format","group":"Dates and rights","level":"warning","title":"Copyright line looks off","why":"It should be a year and an owner. Stores add the symbol."},{"id":"genre-missing","group":"Details","level":"error","title":"No genre","why":"It decides which charts and pages a release shows up on."},{"id":"genre-unknown","group":"Details","level":"warning","title":"Genre isn't on the usual list","why":"Stores have a set list, and anything else gets turned down or dropped."},{"id":"explicit-missing","group":"Details","level":"error","title":"Not marked explicit or clean","why":"Every song needs an answer, even if it's no.","source":"Apple Music Style Guide 6.1","url":"https://help.apple.com/itc/musicstyleguide/en.lproj/static.html"},{"id":"explicit-format","group":"Details","level":"warning","title":"Explicit field needs a yes or no","why":"Different words for the same answer are how one gets missed."},{"id":"language-missing","group":"Details","level":"warning","title":"No language","why":"It helps stores show the title and lyrics the right way."},{"id":"length-format","group":"Details","level":"error","title":"Length can't be read","why":"It should be minutes and seconds, like 3:45."},{"id":"length-short","group":"Details","level":"warning","title":"Shorter than 30 seconds","why":"Spotify counts a stream once a song has played for 30 seconds, so a shorter one might never count.","source":"Spotify, how your streams are counted","url":"https://support.spotify.com/us/artists/article/how-your-streams-are-counted/"},{"id":"track-order","group":"Details","level":"error","title":"Track numbers don't line up","why":"A gap usually means a song got left out of the file."},{"id":"type-mismatch","group":"Details","level":"warning","title":"Wrong release type","why":"Up to three songs is a single, four to six is an EP, and anything bigger or over 30 minutes is an album.","source":"Apple Music Style Guide 3.3 and 3.4","url":"https://help.apple.com/itc/musicstyleguide/en.lproj/static.html"}],"fields":{"release":["release","release title","album","album title","product title"],"upc":["upc","upc/ean","ean","barcode","upc code"],"release_artist":["release artist","album artist","primary artist","product artist"],"release_date":["release date","digital release date","street date"],"original_date":["original release date","original date","first release date"],"type":["type","release type","format","product type"],"label":["label","label name","record label"],"p_line":["p line","p-line","℗ line","phonographic copyright"],"c_line":["c line","c-line","© line","copyright"],"genre":["genre","primary genre","main genre"],"disc":["disc","disc number","disc no","disc #","volume"],"track":["track","track number","track no","track #","sequence","#"],"title":["title","track title","song","song title","track name"],"version":["version","track version","title version","mix","subtitle"],"artist":["artist","track artist","main artist","artists","track artists"],"featured":["featured artists","featured artist","featuring","features"],"isrc":["isrc","isrc code"],"length":["length","duration","time","track length","running time"],"explicit":["explicit","parental advisory","explicit content","advisory"],"language":["language","audio language","lyrics language"],"writers":["songwriters","songwriter","writers","writer","composers","composer"]},"releaseFields":["release","upc","release_artist","release_date","original_date","type","label","p_line","c_line","genre"],"textFields":["release","release_artist","type","label","p_line","c_line","genre","title","version","artist","featured","language","writers"],"nameFields":["release_artist","artist","featured"],"fieldNames":{"release":"release title","release_artist":"release artist","title":"song title","artist":"artist"},"expected":["isrc","upc","writers","release_date","p_line","c_line","genre","explicit","language"],"banned":["album version","atmos","clean","clean version","digital single","dolby atmos","exclusive","explicit","explicit version","full version","lossless","official music video","original mix"],"filler":["???","n/a","tba","tbd","unknown","unknown artist","untitled track"],"oneName":["trad.","traditional"],"genres":["Alternative","Ambient","Blues","Children's Music","Christian & Gospel","Classical","Comedy","Country","Dance","Easy Listening","Electronic","Folk","Hip-Hop/Rap","Holiday","Indie","Jazz","Latin","Metal","New Age","Pop","Punk","R&B/Soul","Reggae","Rock","Singer/Songwriter","Soundtrack","Spoken Word","World"],"otherGenres":{"hiphop":"Hip-Hop/Rap","rap":"Hip-Hop/Rap","rnb":"R&B/Soul","rb":"R&B/Soul","soul":"R&B/Soul","altrock":"Alternative","alternativerock":"Alternative","electronica":"Electronic","edm":"Dance","indierock":"Indie","indiepop":"Indie","singersongwriter":"Singer/Songwriter","gospel":"Christian & Gospel","christian":"Christian & Gospel","kids":"Children's Music","childrens":"Children's Music"},"types":["","single","ep","album"],"explicit":["Yes","No","Clean"],"otherExplicit":{"y":"Yes","true":"Yes","1":"Yes","explicit":"Yes","e":"Yes","n":"No","false":"No","0":"No","not explicit":"No","none":"No"},"smallWords":["a","an","and","as","at","but","by","for","from","in","nor","of","on","or","the","to","vs","with"],"windows":[["€",128],["",129],["‚",130],["ƒ",131],["„",132],["…",133],["†",134],["‡",135],["ˆ",136],["‰",137],["Š",138],["‹",139],["Œ",140],["",141],["Ž",142],["",143],["",144],["‘",145],["’",146],["“",147],["”",148],["•",149],["–",150],["—",151],["˜",152],["™",153],["š",154],["›",155],["œ",156],["",157],["ž",158],["Ÿ",159]],"months":["january","february","march","april","may","june","july","august","september","october","november","december"]}}</script>
+<div id="toast" class="toast" role="status"></div>
+<script type="application/json" id="data">{"note":"A made-up label that's switching distributors","catalog":"Release,UPC,Release Artist,Release Date,Original Release Date,Type,Label,P Line,C Line,Genre,Track,Title,Version,Artist,Featured Artists,ISRC,Length,Explicit,Language,Songwriters\r\nPainted Weather,614141000012,Cole Rivers,2021-09-03,2021-09-03,Single,Low Porch Records,2021 Low Porch Records,2021 Low Porch Records,R&B/Soul,1,Painted Weather (Explicit),,Cole Rivers,,USS1Z2100001,4:11,Yes,English,Cole Rivers; Tasha Greene\r\nDistant River,614141000029,Slow Parade,2021-12-03,2021-12-03,Single,Low Porch Records,2021 Low Porch Records,2021 Low Porch Records,Ambient,1,Distant River,,Slow Parade,,USS1Z2100002,2:17,No,Instrumental,\r\nEarly Highway,614141000036,DJ Sundown,2021-12-31,2021-12-31,Single,Low Porch Records,2021 Low Porch Records,2021 Low Porch Records,DANCE,1,Early Highway,,DJ Sundown,Harbor Kids,USS1Z2100003,3:08,Yes,English,Omar Reid\r\nCrooked Lullaby,614141000043,Night Ferry,2022-01-28,2022-01-28,Single,Low Porch Records,2022 Low Porch Records,2022 Low Porch Records,Electronic,1,Crooked Lullaby,,Night Ferry,,USS1Z2200004,3:12,No,English,Lena Frost; Marco Silva\r\nLucky Postcard,614141000050,Nora Vale,2022-02-25,2022-02-25,Single,Low Porch Records,2022 Low Porch Records,2022 Low Porch Records,Singer/Songwriter,1,lucky postcard,,Nora Vale,,USS1Z2200005,2:41,No,English,Nora Vale\r\nSlow Season,614141000067,Cole Rivers,2022-03-04,2022-03-04,Single,Low Porch Records,℗ 2022 Low Porch Records,2022 Low Porch Records,R&B/Soul,1,Slow Season,,Cole Rivers,,USS1Z2200006,4:25,No,English,Cole Rivers; Tasha Greene\r\nPainted Lullaby,614141000074,Tin Lanterns,2022-03-11,2022-03-11,Single,Low Porch Records,2022 Low Porch Records,2022 Low Porch Records,Alternative,1,Painted Lullaby,,Tin Lanterns,,USS1Z2200007,4:25,No,English,Pete Novak; Gail Winters\r\nLucky Season,614141000081,Harbor Kids,2022-04-01,2022-04-01,Single,Low Porch Records,2022 Low Porch Records,2022 Low Porch Records,Indie,1,Lucky Season,,Harbor Kids & Nora Vale,,USS1Z2200008,4:26,No,English,Sam Whitlow; Jenny Cho\r\nLong Road,614141000098,The Porch Lights,4/29/2022,2022-04-29,Single,Low Porch Records,2022 Low Porch Records,2022 Low Porch Records,Folk,1,Long Road,,The Porch Lights,,USS1Z2200009,4:46,No,English,Hank Miller; Ruth Adler\r\nCrooked Avenue,614141000104,Cole Rivers,2022-06-10,2022-06-10,Single,Low Porch Records,2022 Low Porch Records,2022 Low Porch Records,R&B/Soul,1,Crooked Avenue,,Cole Rivers,,USS1Z2200010,4:50,No,English,Cole Rivers; Tasha Greene\r\nLong Window,614141000111,Slow Parade,2022-07-08,2022-07-08,Album,Low Porch Records,2022 Low Porch Records,2022 Low Porch Records,Ambient,1,Golden Staircase,,Slow Parade,,USS1Z2200013,2:32,No,Instrumental,Iris Bloom\r\nLong Window,614141000111,Slow Parade,2022-07-08,2022-07-08,Album,Low Porch Records,2022 Low Porch Records,2022 Low Porch Records,Ambient,2,Yellow Weather,,Slow Parade,,USS1Z2200014,3:57,No,Instrumental,Iris Bloom\r\nLong Window,614141000111,Slow Parade,2022-07-08,2022-07-08,Album,Low Porch Records,2022 Low Porch Records,2022 Low Porch Records,Ambient,3,Last Road,,Slow Parade,,USS1Z2200011,2:59,No,Instrumental,Iris Bloom\r\nLong Window,614141000111,Slow Parade,2022-07-08,2022-07-08,Album,Low Porch Records,2022 Low Porch Records,2022 Low Porch Records,Ambient,4,Golden Avenue,,Slow Parade,,USS1Z2200012,2:34,No,Instrumental,Iris Bloom\r\nPaper River,614141000182,Night Ferry,2022-08-12,2022-08-12,Single,Low Porch Records,2022 Low Porch Records,2022 Low Porch Records,Electronic,1,Paper River,,Night Ferry,,USS1Z2200015,4:35,No,English,Lena Frost; Marco Silva\r\nLost Window,,Café Lumen,2022-08-19,2022-08-19,Single,Low Porch Records,2022 Low Porch Records,2022 Low Porch Records,Jazz,1,Lost Window,,Café Lumen,,USS1Z2200016,3:37,No,English,André Laurent\r\nLast Staircase,614141000142,Nora Vale,2022-08-26,2022-08-26,Single,Low Porch Records,2022 Low Porch Records,2022 Low Porch Records,Singer/Songwriter,1,Last Staircase,,Nora Vale,,USS1Z2200017,4:13,Yes,English,Nora Vale\r\nYellow Highway,61414000159,Harbor Kids,2022-09-09,2022-09-09,Single,Low Porch Records,2022 Low Porch Records,2022 Low Porch Records,Indie,1,Yellow Highway,,Harbor Kids,,USS1Z2200018,2:57,Yes,English,Sam Whitlow; Jenny Cho\r\nGolden Balcony,614141000166,DJ Sundown,9/23/2022,2022-09-23,Single,Low Porch Records,2022 Low Porch Records,2022 Low Porch Records,Dance,1,Golden Balcony,,DJ Sundown,,USS1Z2200019,2:34,No,English,Omar Reid\r\nSecond Mirror,614141000173,Wild Acre,2022-12-02,2022-12-02,Single,Low Porch Records,2022 Low Porch Records,2022 Low Porch Records,Rock,1,Second Mirror,,Wild Acre,Nora Vale,USS1Z2200020,3:33,No,English,Dean Foster; Kelly Marsh\r\nPainted Mirror,614141000180,Silver Maple,12/23/2022,2022-12-23,Single,Low Porch Records,2022 Low Porch Records,2022 Low Porch Records,Country,1,Painted Mirror,,Silver Maple,,USS1Z2200021,4:43,No,English,Wade Tucker\r\nSummer Balcony,614141000197,Tin Lanterns,2022-12-30,2022-12-30,Single,Low Porch Records,2022 Low Porch Records,2022 Low Porch Records,Alternative,1,Summer Balcony,,Tin Lanterns,,USS1Z2200022,2:56,No,English,Pete Novak; Gail Winters\r\nLost Radio,614141000203,Cole Rivers,2023-01-27,2023-01-27,EP,Low Porch Records,2023 Low Porch Records,2023 Low Porch Records,R&B/Soul,1,Long Balcony,,Cole Rivers,,USS1Z2300025,3:53,N,English,Cole Rivers; Tasha Greene\r\nLost Radio,614141000203,Cole Rivers,2023-01-27,2023-01-27,EP,Low Porch Records,2023 Low Porch Records,2023 Low Porch Records,R&B/Soul,2,Northern Balcony,,Cole Rivers,,USS1Z2300027,3:16,N,English,Cole Rivers; Tasha Greene\r\nLost Radio,614141000203,Cole Rivers,2023-01-27,2023-01-27,EP,Low Porch Records,2023 Low Porch Records,2023 Low Porch Records,R&B/Soul,3,Yellow Staircase,,Cole Rivers,,USS1Z2300026,4:39,N,English,Cole Rivers; Tasha Greene\r\nLost Radio,614141000203,Cole Rivers,2023-01-27,2023-01-27,EP,Low Porch Records,2023 Low Porch Records,2023 Low Porch Records,R&B/Soul,4,Second Highway,,Cole Rivers,,USS1Z2300024,2:13,N,English,Cole Rivers; Tasha Greene\r\nLost Radio,614141000203,Cole Rivers,2023-01-27,2023-01-27,EP,Low Porch Records,2023 Low Porch Records,2023 Low Porch Records,R&B/Soul,5,Empty Signal,,Cole Rivers,,USS1Z2300023,2:59,N,English,Cole Rivers; Tasha Greene\r\nMidnight Letter,614141000210,DJ Sundown,2023-01-27,2023-01-27,Single,Low Porch Records,2023 Low Porch Records,2023 Low Porch Records,Dance,1,Midnight Letter,,Dj Sundown,,USS1Z2300028,2:56,No,English,Omar Reid\r\nLast Radio,614141000227,June Harper,2/17/2023,2023-02-17,Single,Low Porch Records,2023 Low Porch Records,2023 Low Porch Records,Pop,1,Last Radio,,June Harper,Cole Rivers,USS1Z2300029,3:27,No,English,June Harper; Tasha Greene\r\nHollow Window,614141000234,The Porch Lights,2023-03-03,2023-03-03,Single,Low Porch Records,2023 Low Porch Records,2023 Low Porch Records,Folk,1,Hollow Window,,The Porch Lights,,USS1Z2300030,4:49,Yes,English,Hank Miller; Ruth Adler\r\nLucky Signal,614141000241,Night Ferry,2023-03-24,2023-03-24,Single,Low Porch Records,2023 Low Porch Records,2023 Low Porch Records,Electronic,1,Lucky Signal,,Night Ferry,,USS1Z2300031,3:53,No,English,Lena Frost; Marco Silva\r\nBorrowed Kitchen,614141000258,Café Lumen,2023-03-31,2023-03-31,EP,Low Porch Records,2023 Low Porch Records,(C) 2023 Low Porch Records,Jazz,1,Open Lullaby,,Café Lumen,,USS1Z2300033,3:51,No,English,André Laurent\r\nBorrowed Kitchen,614141000258,Café Lumen,2023-03-31,2023-03-31,EP,Low Porch Records,2023 Low Porch Records,(C) 2023 Low Porch Records,Jazz,2,Lost Staircase,,Café Lumen,,USS1Z2300032,4:17,No,English,André Laurent\r\nBorrowed Kitchen,614141000258,Café Lumen,2023-03-31,2023-03-31,EP,Low Porch Records,2023 Low Porch Records,(C) 2023 Low Porch Records,Jazz,3,Last Balcony,,Café Lumen,Wild Acre,USS1Z2300034,2:37,No,English,André Laurent\r\nBorrowed Kitchen,614141000258,Café Lumen,2023-03-31,2023-03-31,EP,Low Porch Records,2023 Low Porch Records,(C) 2023 Low Porch Records,Jazz,4,Lost Signal,,Café Lumen,,USS1Z2300035,3:52,No,English,André Laurent\r\nBorrowed Kitchen,614141000258,Café Lumen,2023-03-31,2023-03-31,EP,Low Porch Records,2023 Low Porch Records,(C) 2023 Low Porch Records,Jazz,5,Last Season,,Café Lumen,,USS1Z2300037,3:20,No,English,André Laurent\r\nBorrowed Kitchen,614141000258,Café Lumen,2023-03-31,2023-03-31,EP,Low Porch Records,2023 Low Porch Records,(C) 2023 Low Porch Records,Jazz,6,Golden Road,,Café Lumen,,USS1Z2300036,3:46,Yes,English,André Laurent\r\nBroken River,614141000265,DJ Sundown,2023-05-19,2023-05-19,EP,Low Porch Records,2023 Low Porch Records,2023 Low Porch Records,Dance,1,Crooked Garden ft. Cole Rivers,,DJ Sundown,,USS1Z2300038,2:29,No,English,Omar Reid\r\nBroken River,614141000265,DJ Sundown,2023-05-19,2023-05-19,EP,Low Porch Records,2023 Low Porch Records,2023 Low Porch Records,Dance,2,Midnight Station - Extended Mix,,DJ Sundown,,USS1Z2590002,4:16,No,English,Omar Reid\r\nBroken River,614141000265,DJ Sundown,2023-05-19,2023-05-19,EP,Low Porch Records,2023 Low Porch Records,2023 Low Porch Records,Dance,3,Long Station (Original Mix),,DJ Sundown,,USS1Z2300039,2:21,No,English,Omar Reid\r\nBroken River,614141000265,DJ Sundown,2023-05-19,2023-05-19,EP,Low Porch Records,2023 Low Porch Records,2023 Low Porch Records,Dance,4,Borrowed Lullaby,,DJ Sundown,,USS1Z2300042,3:59,No,English,Omar Reid\r\nBroken River,614141000265,DJ Sundown,2023-05-19,2023-05-19,EP,Low Porch Records,2023 Low Porch Records,2023 Low Porch Records,Dance,5,Lucky Mirror,,DJ Sundown,,USS1Z2300043,4:24,No,English,Omar Reid\r\nBroken River,614141000265,DJ Sundown,2023-05-19,2023-05-19,EP,Low Porch Records,2023 Low Porch Records,2023 Low Porch Records,Dance,6,Midnight Signal,,DJ Sundown,,USS1Z2300040,3:48,No,English,Omar Reid\r\nLast Kitchen,614141000272,Nora Vale,2023-06-30,2023-06-30,Single,Low Porch Records,2023 Low Porch Records,2023 Low Porch Records,Singer/Songwriter,1,Last Kitchen,,Nora Vale,,USS1Z2300044,3:25,Yes,English,Nora Vale\r\nBorrowed Balcony,614141000289,Wild Acre,2023-06-30,2023-06-30,Single,Low Porch Records,2023 Low Porch Records,2023 Low Porch Records,Rock,1,Borrowed Balcony,,Wild Acre,,USS1Z2300045,3:54,No,English,Dean Foster; Kelly Marsh\r\nQuiet Road,614141000296,Harbor Kids,2023-07-14,2023-07-14,EP,Low Porch Records,2023 Low Porch Records,2023 Low Porch Records,Indie,1,Winter Kitchen,,Harbor Kids,,US-S1Z-23-00048,3:59,No,English,Sam Whitlow; Jenny Cho\r\nQuiet Road,614141000296,Harbor Kids,2023-07-14,2023-07-14,EP,Low Porch Records,2023 Low Porch Records,2023 Low Porch Records,Indie,2,Last Window,,Harbor Kids,,US-S1Z-23-00050,4:09,No,English,Sam Whitlow; Jenny Cho\r\nQuiet Road,614141000296,Harbor Kids,2023-07-14,2023-07-14,EP,Low Porch Records,2023 Low Porch Records,2023 Low Porch Records,Indie,3,Painted Garden,,Harbor Kids,,US-S1Z-23-00049,3:12,Yes,English,Sam Whitlow; Jenny Cho\r\nQuiet Road,614141000296,Harbor Kids,2023-07-14,2023-07-14,EP,Low Porch Records,2023 Low Porch Records,2023 Low Porch Records,Indie,4,Slow Lullaby,,Harbor Kids,,US-S1Z-23-00046,3:51,Yes,English,Sam Whitlow; Jenny Cho\r\nQuiet Road,614141000296,Harbor Kids,2023-07-14,2023-07-14,EP,Low Porch Records,2023 Low Porch Records,2023 Low Porch Records,Indie,5,Painted Avenue,,Harbor Kids,,US-S1Z-23-00047,3:31,Yes,English,Sam Whitlow; Jenny Cho\r\nBorrowed Window,614141000302,Night Ferry,2023-07-21,2023-07-21,EP,Low Porch Records,2023 Low Porch Records,2023 Low Porch Records,Electronic,1,Lost Kitchen,,Night Ferry,,USS1Z2300053,4:06,No,English,Lena Frost; Marco Silva\r\nBorrowed Window,614141000302,Night Ferry,2023-07-21,2023-07-21,EP,Low Porch Records,2023 Low Porch Records,2023 Low Porch Records,Electronic,2,Long Garden,,Night Ferry,,USS1Z2300051,2:23,No,English,Lena Frost; Marco Silva\r\nBorrowed Window,614141000302,Night Ferry,2023-07-21,2023-07-21,EP,Low Porch Records,2023 Low Porch Records,2023 Low Porch Records,Electronic,3,Summer Station,,Night Ferry,,USS1Z2300054,3:57,No,English,Lena Frost; Marco Silva\r\nBorrowed Window,614141000302,Night Ferry,2023-07-21,2023-07-21,EP,Low Porch Records,2023 Low Porch Records,2023 Low Porch Records,Electronic,4,Paper Balcony,,Night Ferry,,USS1Z2300055,2:45,No,English,Lena Frost; Marco Silva\r\nBorrowed Window,614141000302,Night Ferry,2023-07-21,2023-07-21,EP,Low Porch Records,2023 Low Porch Records,2023 Low Porch Records,Electronic,5,Quiet Season,,Night Ferry,,USS1Z2300052,3:43,No,English,Lena Frost; Marco Silva\r\nLost Season,614141000319,Silver Maple,2023-08-04,2023-08-04,Single,Low Porch Records,2023 Low Porch Records,2023 Low Porch Records,Country,1,Lost Season,,Silver Maple,,USS1Z2300056,4:49,No,English,Wade Tucker\r\nEarly Window,614141000326,Tin Lanterns,2023-08-18,2023-08-18,EP,Low Porch Records,2023 Low Porch Records,2023 Low Porch Records,Alternative,1,Painted Staircase,,Tin Lanterns,,USS1Z2300058,3:21,No,English,Pete Novak; Gail Winters\r\nEarly Window,614141000326,Tin Lanterns,2023-08-18,2023-08-18,EP,Low Porch Records,2023 Low Porch Records,2023 Low Porch Records,Alternative,3,Lost Balcony,,Tin Lanterns,,USS1Z2300059,3:13,No,English,Pete Novak; Gail Winters\r\nEarly Window,614141000326,Tin Lanterns,2023-08-18,2023-08-18,EP,Low Porch Records,2023 Low Porch Records,2023 Low Porch Records,Alternative,4,Second River,,Tin Lanterns,,USS1Z2300057,4:34,No,English,Pete Novak; Gail Winters\r\nEarly Window,614141000326,Tin Lanterns,2023-08-18,2023-08-18,EP,Low Porch Records,2023 Low Porch Records,2023 Low Porch Records,Alternative,5,Summer Window,,Tin Lanterns,,USS1Z2300060,3:00,No,English,Pete Novak; Gail Winters\r\nCrooked Weather,614141000333,Harbor Kids,2023-11-17,2023-11-17,Album,Low Porch Records,2023 Low Porch Records,2023 Low Porch Records,Indie,1,Lucky Season,,Harbor Kids,,USS1Z2200008,4:26,No,English,Sam Whitlow; Jenny Cho\r\nCrooked Weather,614141000333,Harbor Kids,2023-11-17,2023-11-17,Album,Low Porch Records,2023 Low Porch Records,2023 Low Porch Records,Indie,2,Slow Mirror,,Harbor Kids,,USS1Z2300068,2:29,No,English,Sam Whitlow; Jenny Cho\r\nCrooked Weather,614141000333,Harbor Kids,2023-11-17,2023-11-17,Album,Low Porch Records,2023 Low Porch Records,2023 Low Porch Records,Indie,3,Second Window,,Harbor Kids,,USS1Z2300064,2:28,No,English,Sam Whitlow; Jenny Cho\r\nCrooked Weather,614141000333,Harbor Kids,2023-11-17,2023-11-17,Album,Low Porch Records,2023 Low Porch Records,2023 Low Porch Records,Indie,4,Open Window,,Harbor Kids,,USS1Z2300065,2:51,No,English,Sam Whitlow; Jenny Cho\r\nCrooked Weather,614141000333,Harbor Kids,2023-11-17,2023-11-17,Album,Low Porch Records,2023 Low Porch Records,2023 Low Porch Records,Indie,5,Yellow Highway,,Harbor Kids,,USS1Z2200018,2:57,Yes,English,Sam Whitlow; Jenny Cho\r\nCrooked Weather,614141000333,Harbor Kids,2023-11-17,2023-11-17,Album,Low Porch Records,2023 Low Porch Records,2023 Low Porch Records,Indie,6,Lucky Garden,,Harbor Kids,,USS1Z2300070,4:03,No,English,Sam Whitlow; Jenny Cho\r\nCrooked Weather,614141000333,Harbor Kids,2023-11-17,2023-11-17,Album,Low Porch Records,2023 Low Porch Records,2023 Low Porch Records,Indie,7,Quiet Avenue,,Harbor Kids,,USS1Z2300069,4:49,No,English,Sam Whitlow; Jenny Cho\r\nCrooked Weather,614141000333,Harbor Kids,2023-11-17,2023-11-17,Album,Low Porch Records,2023 Low Porch Records,2023 Low Porch Records,Indie,8,Broken Station,,Harbor Kids,,USS1Z2300066,3:45,No,English,Sam Whitlow; Jenny Cho\r\nCrooked Weather,614141000333,Harbor Kids,2023-11-17,2023-11-17,Album,Low Porch Records,2023 Low Porch Records,2023 Low Porch Records,Indie,9,Winter Letter,,Harbor Kids,,USS1Z2300067,3:36,No,English,Sam Whitlow; Jenny Cho\r\nCrooked Weather,614141000333,Harbor Kids,2023-11-17,2023-11-17,Album,Low Porch Records,2023 Low Porch Records,2023 Low Porch Records,Indie,10,Summer Kitchen,,Harbor Kids,,USS1Z2300071,2:48,No,English,Sam Whitlow; Jenny Cho\r\nElectric Avenue,614141000340,Tin Lanterns,2023-12-15,2023-12-15,Album,Low Porch Records,2023 Low Porch Records,2023 Low Porch Records,alternative,1,Hollow Garden,,Tin Lanterns,,USS1Z2300078,4:44,Yes,English,Pete Novak; Gail Winters\r\nElectric Avenue,614141000340,Tin Lanterns,2023-12-15,2023-12-15,Album,Low Porch Records,2023 Low Porch Records,2023 Low Porch Records,alternative,2,Slow Signal,,Tin Lanterns,,USS1Z2300076,4:08,No,English,Pete Novak; Gail Winters\r\nElectric Avenue,614141000340,Tin Lanterns,2023-12-15,2023-12-15,Album,Low Porch Records,2023 Low Porch Records,2023 Low Porch Records,alternative,3,Summer Balcony,,Tin Lanterns,,USS1Z2200022,2:56,No,English,Pete Novak; Gail Winters\r\nElectric Avenue,614141000340,Tin Lanterns,2023-12-15,2023-12-15,Album,Low Porch Records,2023 Low Porch Records,2023 Low Porch Records,alternative,4,Lucky Staircase,,Tin Lanterns,,USS1Z2300079,3:33,No,English,Pete Novak; Gail Winters\r\nElectric Avenue,614141000340,Tin Lanterns,2023-12-15,2023-12-15,Album,Low Porch Records,2023 Low Porch Records,2023 Low Porch Records,alternative,5,Early Mirror,,Tin Lanterns,,USS1Z2300075,4:34,No,English,Pete Novak; Gail Winters\r\nElectric Avenue,614141000340,Tin Lanterns,2023-12-15,2023-12-15,Album,Low Porch Records,2023 Low Porch Records,2023 Low Porch Records,alternative,6,Midnight Balcony,,Tin Lanterns,,USS1Z2300074,3:32,Yes,English,Pete Novak; Gail Winters\r\nElectric Avenue,614141000340,Tin Lanterns,2023-12-15,2023-12-15,Album,Low Porch Records,2023 Low Porch Records,2023 Low Porch Records,alternative,7,Painted Lullaby,,Tin Lanterns,,USS1Z2200007,4:25,No,English,Pete Novak; Gail Winters\r\nElectric Avenue,614141000340,Tin Lanterns,2023-12-15,2023-12-15,Album,Low Porch Records,2023 Low Porch Records,2023 Low Porch Records,alternative,8,Summer Mirror,,Tin Lanterns,,USS1Z2300080,3:41,No,English,Pete Novak; Gail Winters\r\nElectric Avenue,614141000340,Tin Lanterns,2023-12-15,2023-12-15,Album,Low Porch Records,2023 Low Porch Records,2023 Low Porch Records,alternative,9,Second Balcony,,Tin Lanterns,,USS1Z2300077,2:29,No,English,Pete Novak; Gail Winters\r\nQuiet Kitchen,614141000357,Wild Acre,4/3/2024,2024-01-05,EP,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Rock,1,Borrowed Road,,Wild Acre,,USS1Z2400084,4:34,No,English,Dean Foster; Kelly Marsh\r\nQuiet Kitchen,614141000357,Wild Acre,4/3/2024,2024-01-05,EP,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Rock,2,Northern Station,,Wild Acre,,USS1Z2400083,4:39,No,English,Dean Foster; Kelly Marsh\r\nQuiet Kitchen,614141000357,Wild Acre,4/3/2024,2024-01-05,EP,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Rock,3,Midnight Staircase,,Wild Acre,,USS1Z2400081,4:22,No,English,Dean Foster; Kelly Marsh\r\nQuiet Kitchen,614141000357,Wild Acre,4/3/2024,2024-01-05,EP,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Rock,4,Borrowed Mirror,,Wild Acre,,USS1Z2400082,3:43,Yes,English,Dean Foster; Kelly Marsh\r\nQuiet Kitchen,614141000357,Wild Acre,4/3/2024,2024-01-05,EP,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Rock,5,Quiet Harbor,,Wild Acre,,USS1Z2400085,2:49,No,English,Dean Foster; Kelly Marsh\r\nMidnight Highway,614141000364,June Harper,2024-01-12,2024-01-12,Single,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Pop,1,Midnight Highway,,June Harper,,USS1Z2400086,3:06,No,English,June Harper; Tasha Greene\r\nEarly Harbor,614141000371,Silver Maple,2024-01-12,2024-01-12,EP,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Country,1,Paper Road,,Silver Maple,,USS1Z2400087,2:15,No,English,Wade Tucker\r\nEarly Harbor,614141000371,Silver Maple,2024-01-12,2024-01-12,EP,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Country,2,Hollow Staircase,,Silver Maple,,USS1Z2400091,2:46,Yes,English,Wade Tucker\r\nEarly Harbor,614141000371,Silver Maple,2024-01-12,2024-01-12,EP,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Country,3,Midnight Avenue,,Silver Maple,,USS1Z2400092,3:58,No,English,Wade Tucker\r\nEarly Harbor,614141000371,Silver Maple,2024-01-12,2024-01-12,EP,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Country,4,Yellow Station,,Silver Maple,,USS1Z2400089,4:29,Yes,English,Wade Tucker\r\nEarly Harbor,614141000371,Silver Maple,2024-01-12,2024-01-12,EP,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Country,5,Hollow River,,Silver Maple,,USS1Z2400090,2:36,No,English,Wade Tucker\r\nEarly Harbor,614141000371,Silver Maple,2024-01-12,2024-01-12,EP,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Country,6,Electric Signal,,Silver Maple,,USS1Z2400088,2:26,No,English,Wade Tucker\r\nLucky River,614141000388,The Porch Lights,2024-01-19,2024-01-19,Single,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Folk,1,Lucky River,,The Porch Lights,,USS1Z2400093,3:35,No,English,Hank Miller; Ruth Adler\r\nBroken Highway,614141000395,Café Lumen,2024-02-16,2024-02-16,Album,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Jazz,1,Quiet Letter,,CafÃ© Lumen,,USS1Z2400095,2:28,No,English,André Laurent\r\nBroken Highway,614141000395,Café Lumen,2024-02-16,2024-02-16,Album,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Jazz,2,Winter Signal,,CafÃ© Lumen,,USS1Z2400098,2:32,No,English,André Laurent\r\nBroken Highway,614141000395,Café Lumen,2024-02-16,2024-02-16,Album,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Jazz,3,Broken Lullaby,,CafÃ© Lumen,,USS1Z2400097,3:39,No,English,André Laurent\r\nBroken Highway,614141000395,Café Lumen,2024-02-16,2024-02-16,Album,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Jazz,4,Second Radio,,Café Lumen,,USS1Z2400099,2:16,No,English,André Laurent\r\nBroken Highway,614141000395,Café Lumen,2024-02-16,2024-02-16,Album,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Jazz,5,Empty Mirror,,Café Lumen,,USS1Z2400105,3:27,No,English,AndrÃ© Laurent\r\nBroken Highway,614141000395,Café Lumen,2024-02-16,2024-02-16,Album,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Jazz,6,Distant Road,,Café Lumen,,USS1Z2400102,3:46,No,English,André Laurent\r\nBroken Highway,614141000395,Café Lumen,2024-02-16,2024-02-16,Album,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Jazz,7,Summer Season,,Café Lumen,,USS1Z2400100,2:38,No,English,André Laurent\r\nBroken Highway,614141000395,Café Lumen,2024-02-16,2024-02-16,Album,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Jazz,8,Hollow Harbor,,Café Lumen,,USS1Z2400103,3:49,No,English,André Laurent\r\nBroken Highway,614141000395,Café Lumen,2024-02-16,2024-02-16,Album,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Jazz,9,Empty Road,,Café Lumen,,USS1Z2400104,2:25,No,English,André Laurent\r\nBroken Highway,614141000395,Café Lumen,2024-02-16,2024-02-16,Album,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Jazz,10,Winter Station,,Café Lumen,,USS1Z2400101,2:47,No,English,André Laurent\r\nBroken Highway,614141000395,Café Lumen,2024-02-16,2024-02-16,Album,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Jazz,11,Lost Window,,Café Lumen,,USS1Z2200016,3:37,No,English,André Laurent\r\nBroken Highway,614141000395,Café Lumen,2024-02-16,2024-02-16,Album,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Jazz,12,Northern Garden,,Café Lumen,,USS1Z2400096,3:55,No,English,André Laurent\r\nNorthern Harbor,614141000401,Night Ferry,2024-02-23,2024-02-23,Album,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Electronic,1,Borrowed Garden,,Night Ferry,,USS1Z2400111,0:24,No,English,Lena Frost; Marco Silva\r\nNorthern Harbor,614141000401,Night Ferry,2024-02-23,2024-02-23,Album,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Electronic,2,Lucky Signal,,Night Ferry,,USS1Z2300031,3:53,No,English,Lena Frost; Marco Silva\r\nNorthern Harbor,614141000401,Night Ferry,2024-02-23,2024-02-23,Album,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Electronic,3,Crooked Engine,,Night Ferry,,USS1Z2400112,3:29,No,English,Lena Frost; Marco Silva\r\nNorthern Harbor,614141000401,Night Ferry,2024-02-23,2024-02-23,Album,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Electronic,4,Second Weather,,Night Ferry,,USS1Z2300031,3:07,No,English,Lena Frost; Marco Silva\r\nNorthern Harbor,614141000401,Night Ferry,2024-02-23,2024-02-23,Album,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Electronic,5,Golden Station,,Night Ferry,,USS1Z2400115,4:30,No,English,Lena Frost; Marco Silva\r\nNorthern Harbor,614141000401,Night Ferry,2023-12-01,2024-02-23,Album,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Electronic,6,Crooked Lullaby,,Night Ferry,,USS1Z2200004,3:12,No,English,Lena Frost; Marco Silva\r\nNorthern Harbor,614141000401,Night Ferry,2024-02-23,2024-02-23,Album,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Electronic,7,Track 7,,Night Ferry,,USS1Z2400114,3:53,No,English,Lena Frost; Marco Silva\r\nNorthern Harbor,614141000401,Night Ferry,2024-02-23,2024-02-23,Album,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Electronic,8,Open Letter,,Night Ferry,,USS1Z2400109,4:43,No,English,Lena Frost; Marco Silva\r\nNorthern Harbor,614141000401,Night Ferry,2024-02-23,2024-02-23,Album,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Electronic,9,Lucky Balcony,,Night Ferry,,USS1Z2400113,4:30,No,English,Lena Frost; Marco Silva\r\nNorthern Harbor,614141000401,Night Ferry,2024-02-23,2024-02-23,Album,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Electronic,10,Paper River,,Night Ferry,,USS1Z2200015,4:35,No,English,Lena Frost; Marco Silva\r\nCrooked Staircase,614141000418,Nora Vale,2024-05-10,2024-05-10,EP,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Singer/Songwriter,1,Lucky Avenue,,Nora Vale,,USS1Z2400116,4:10,No,English,Nora Vale\r\nCrooked Staircase,614141000418,Nora Vale,2024-05-10,2024-05-10,EP,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Singer/Songwriter,2,Lucky Weather,,Nora Vale,,USS1Z2400119,2:47,No,English,Nora Vale\r\nCrooked Staircase,614141000418,Nora Vale,2024-05-10,2024-05-10,EP,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Singer/Songwriter,3,Painted Harbor,,Nora Vale,,USS1Z2400118,2:50,No,English,Nora Vale\r\nCrooked Staircase,614141000418,Nora Vale,2024-05-10,2024-05-10,EP,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Singer/Songwriter,4,Golden Engine,,Nora Vale,,USS1Z2400117,3:13,No,English,Nora Vale\r\nEmpty Kitchen,614141000425,June Harper,2024-07-26,2024-07-26,Single,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Pop,1,Empty Kitchen ,,June Harper,,USS1Z2400120,2:55,Yes,English,June Harper; Tasha Greene\r\nOpen Avenue,614141000432,Silver Maple,2024-08-30,2024-08-30,Album,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Country,1,Slow Weather,,Silver Maple,,USS1Z2400130,3:30,No,English,Wade Tucker\r\nOpen Avenue,614141000432,Silver Maple,2024-08-30,2024-08-30,Album,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Country,2,Distant Mirror,,Silver Maple,,USS1Z2400127,2:33,No,English,Wade Tucker\r\nOpen Avenue,614141000432,Silver Maple,2024-08-30,2024-08-30,Album,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Country,3,Hollow Balcony,,Silver Maple,,USS1Z2400128,2:19,No,English,Wade Tucker\r\nOpen Avenue,614141000432,Silver Maple,2024-08-30,2024-08-30,Album,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Country,4,Slow River,,Silver Maple,,USS1Z2400123,3:19,No,English,Wade Tucker\r\nOpen Avenue,614141000432,Silver Maple,2024-08-30,2024-08-30,Album,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Country,5,Painted Mirror,,Silver Maple,,USS1Z2200021,4:43,No,English,Wade Tucker\r\nOpen Avenue,614141000432,Silver Maple,2024-08-30,2024-08-30,Album,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Country,6,Second Season,,Silver Maple,,USS1Z2400126,2:14,No,English,Wade Tucker\r\nOpen Avenue,614141000432,Silver Maple,2024-08-30,2024-08-30,Album,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Country,7,Lost Harbor,,Silver Maple,,USS1Z2400124,4:12,No,English,Wade Tucker\r\nOpen Avenue,614141000432,Silver Maple,2024-08-30,2024-08-30,Album,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Country,8,Electric Engine,,Silver Maple,,USS1Z2400125,4:40,No,English,Wade Tucker\r\nOpen Avenue,614141000432,Silver Maple,2024-08-30,2024-08-30,Album,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Country,9,Quiet Mirror,,Silver Maple,,USS1Z2400129,2:50,No,English,Wade Tucker\r\nOpen Avenue,614141000432,Silver Maple,2024-08-30,2024-08-30,Album,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Country,10,Lost Season,,Silver Maple,,USS1Z2300056,4:49,No,English,Wade Tucker\r\nLucky Road,614141000449,The Porch Lights,2024-09-06,2024-09-06,EP,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Folk,1,Last River,,The Porch Lights,,USS1Z2400131,2:41,No,English,Hank Miller; Ruth Adler\r\nLucky Road,614141000449,The Porch Lights,2024-09-06,2024-09-06,EP,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Folk,2,Borrowed Station,,The Porch Lights,,USS1Z2400133,4:07,No,English,Hank Miller; Ruth Adler\r\nLucky Road,614141000449,The Porch Lights,2024-09-06,2024-09-06,EP,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Folk,3,Slow Harbor,,The Porch Lights,,USS1Z2400134,3:02,No,English,Hank Miller; Ruth Adler\r\nLucky Road,614141000449,The Porch Lights,2024-09-06,2024-09-06,EP,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Folk,4,Distant Avenue,,The Porch Lights,Café Lumen,USS1Z2400132,4:11,No,English,Hank Miller; Ruth Adler\r\nBroken Signal,614141000456,Wild Acre,2024-11-29,2024-11-29,Album,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Rock,1,Early Balcony,,Wild Acre,,USS1Z2400140,4:10,No,English,Dean Foster 50%; Kelly Marsh 40%\r\nBroken Signal,614141000456,Wild Acre,2024-11-29,2024-11-29,Album,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Rock,2,Second Mirror,,Wild Acre,Nora Vale,USS1Z2200020,3:33,No,English,Dean Foster; Kelly Marsh\r\nBroken Signal,614141000456,Wild Acre,2024-11-29,2024-11-29,Album,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Rock,3,Empty Staircase,,Wild Acre,,,2:55,No,English,Dean Foster; Kelly Marsh\r\nBroken Signal,614141000456,Wild Acre,2024-11-29,2024-11-29,Album,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Rock,4,Distant Station,,Wild Acre,,USS1Z2400142,2:34,No,English,Dean Foster; Kelly Marsh\r\nBroken Signal,614141000456,Wild Acre,2024-11-29,2024-11-29,Album,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Rock,5,Lost Mirror,,Wild Acre,,USS1Z2400139,3:34,No,English,\r\nBroken Signal,614141000456,Wild Acre,2024-11-29,2024-11-29,Album,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Rock,6,Last Mirror,,Wild Acre,,USS1Z2400138,2:58,No,English,Dean Foster; Kelly Marsh\r\nBroken Signal,614141000456,Wild Acre,2024-11-29,2024-11-29,Album,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Rock,7,Hollow Letter,,Wild Acre,,,3:50,No,English,Dean Foster; Kelly Marsh\r\nBroken Signal,614141000456,Wild Acre,2024-11-29,2024-11-29,Album,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Rock,8,Painted Highway,,Wild Acre,,USS1Z2400145,3:08,Yes,English,Dean Foster; Kelly Marsh\r\nBroken Signal,614141000456,Wild Acre,2024-11-29,2024-11-29,Album,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Rock,9,Slow Station,,Wild Acre,,USS1Z2400144,4:08,No,English,Dean\r\nBroken Signal,614141000456,Wild Acre,2024-11-29,2024-11-29,Album,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Rock,10,Open Highway,,Wild Acre,,USS1Z2400141,3:47,Yes,English,Dean Foster; Kelly Marsh\r\nBroken Signal,614141000456,Wild Acre,2024-11-29,2024-11-29,Album,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Rock,11,Borrowed Balcony,,Wild Acre,,USS1Z2300045,3:54,No,English,Dean Foster; Kelly Marsh\r\nEarly Lullaby,614141000463,June Harper,2024-12-27,2024-12-27,Album,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Pop,1,Borrowed Radio,,June Harper,,USS1Z2400149,3:55,No,English,June Harper; Tasha Greene\r\nEarly Lullaby,614141000463,June Harper,2024-12-27,2024-12-27,Album,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Pop,2,Last Radio,,June Harper,Cole Rivers,USS1Z2590003,3:27,No,English,June Harper; Tasha Greene\r\nEarly Lullaby,614141000463,June Harper,2024-12-27,2024-12-27,Album,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Pop,3,Slow Balcony,,June Harper,,USS1Z2400153,3:28,No,English,June Harper; Tasha Greene\r\nEarly Lullaby,614141000463,June Harper,2024-12-27,2024-12-27,Album,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Pop,4,Summer Weather,,June Harper,,USS1Z2400152,2:14,,English,June Harper; Tasha Greene\r\nEarly Lullaby,614141000463,June Harper,2024-12-27,2024-12-27,Album,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Pop,5,Midnight Highway,,June Harper,,USS1Z2400086,3:06,No,English,June Harper; Tasha Greene\r\nEarly Lullaby,614141000463,June Harper,2024-12-27,2024-12-27,Album,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Pop,6,Quiet Highway,,June Harpr,,USS1Z2400157,3:26,No,English,June Harper; Tasha Greene\r\nEarly Lullaby,614141000463,June Harper,2024-12-27,2024-12-27,Album,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Pop,7,Last Signal,,June Harper,,USS1Z2400150,4:46,No,English,June Harper; Tasha Greene\r\nEarly Lullaby,614141000463,June Harper,2024-12-27,2024-12-27,Album,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Pop,8,Empty Kitchen,,June Harper,,USS1Z2400120,2:55,Yes,English,June Harper; Tasha Greene\r\nEarly Lullaby,614141000463,June Harper,2024-12-27,2024-12-27,Album,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Pop,9,Distant Balcony,,June Harper,,USS1Z2400156,2:50,No,English,June Harper; Tasha Greene\r\nEarly Lullaby,614141000463,June Harper,2024-12-27,2024-12-27,Album,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Pop,10,Slow Window,,June Harper,,USS1Z2400154,3:46,No,English,June Harper; Tasha Greene\r\nEarly Lullaby,614141000463,June Harper,2024-12-27,2024-12-27,Album,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Pop,11,Midnight Lullaby,,June Harper,,USS1Z2400155,3:25,No,English,June Harper; Tasha Greene\r\nEarly Lullaby,614141000463,June Harper,2024-12-27,2024-12-27,Album,Low Porch Records,2024 Low Porch Records,2024 Low Porch Records,Pop,12,Winter Mirror,,June Harper,,USS1Z2400151,3:12,No,English,June Harper; Tasha Greene\r\nLucky Harbor,614141000470,The Porch Lights,2025-02-07,2025-02-07,Album,Low Porch Records,2025 Low Porch Records,2025 Low Porch Records,Folk,1,Electric Station,,The Porch Lights,,USS1Z2500165,4:35,No,English,Hank Miller; Ruth Adler\r\nLucky Harbor,614141000470,The Porch Lights,2025-02-07,2025-02-07,Album,Low Porch Records,2025 Low Porch Records,2025 Low Porch Records,Folk,2,Broken Radio,,THE PORCH LIGHTS,,USS1Z2500161,2:44,No,English,Hank Miller; Ruth Adler\r\nLucky Harbor,614141000470,The Porch Lights,2025-02-07,2025-02-07,Album,Low Porch Records,2025 Low Porch Records,2025 Low Porch Records,Folk,3,Painted Signal,,The Porch Lights,,USS1Z2500166,4:33,No,English,Hank Miller; Ruth Adler\r\nLucky Harbor,614141000470,The Porch Lights,2025-02-07,2025-02-07,Album,Low Porch Records,2025 Low Porch Records,2025 Low Porch Records,Folk,4,Electric Mirror (feat. Nora Vale),,The Porch Lights,,USS1Z2500164,4:05,No,English,Hank Miller; Ruth Adler\r\nLucky Harbor,614141000470,The Porch Lights,2025-02-07,2025-02-07,Album,Low Porch Records,2025 Low Porch Records,2025 Low Porch Records,Folk,5,Empty Garden,,The Porch Lights,,USS1Z2500167,3:35,No,English,Hank Miller; Ruth Adler\r\nLucky Harbor,614141000470,The Porch Lights,2025-02-07,2025-02-07,Album,Low Porch Records,2025 Low Porch Records,2025 Low Porch Records,Folk,6,Lucky River (Live),,The Porch Lights,,USS1Z2590001,3:35,No,English,Hank Miller; Ruth Adler\r\nLucky Harbor,614141000470,The Porch Lights,2025-02-07,2025-02-07,Album,Low Porch Records,2025 Low Porch Records,2025 Low Porch Records,Folk,7,Crooked Signal,,The Porch Lights,,USS1Z2500163,3:42,No,English,Hank Miller; Ruth Adler\r\nLucky Harbor,614141000470,The Porch Lights,2025-02-07,2025-02-07,Album,Low Porch Records,2025 Low Porch Records,2025 Low Porch Records,Folk,8,Open Signal,,The Porch Lights,,USS1Z25O0162,3:35,No,English,Hank Miller; Ruth Adler\r\nLucky Harbor,614141000470,The Porch Lights,2025-02-07,2025-02-07,Album,Low Porch Records,2025 Low Porch Records,2025 Low Porch Records,Folk,9,Long Road,,The Porch Lights,,USS1Z2200009,4:46,No,English,Hank Miller; Ruth Adler\r\nLucky Harbor,614141000470,The Porch Lights,2025-02-07,2025-02-07,Album,Low Porch Records,2025 Low Porch Records,2025 Low Porch Records,Folk,10,Hollow Window,,The Porch Lights,,USS1Z2300030,4:49,Yes,English,Hank Miller; Ruth Adler\r\nOpen Staircase,614141000487,Nora Vale,2025-03-21,2025-03-21,Album,Low Porch Records,2025 Low Porch Records,2025 Low Porch Records,Singer/Songwriter,1,Empty Lullaby,,Nora Vale,,USS1Z2500176,4:35,No,English,Nora Vale\r\nOpen Staircase,614141000487,Nora Vale,2025-03-21,2025-03-21,Album,Low Porch Records,2025 Low Porch Records,2025 Low Porch Records,Singer/Songwriter,2,Paper Kitchen,,Nora Vale,,USS1Z2500171,3:53,No,English,Nora Vale\r\nOpen Staircase,614141000487,Nora Vale,2025-03-21,2025-03-21,Album,Low Porch Records,2025 Low Porch Records,2025 Low Porch Records,Singer/Songwriter,3,Lucky Postcard,,Nora Vale,,USS1Z2200005,2:41,No,English,Nora Vale\r\nOpen Staircase,614141000487,Nora Vale,2025-03-21,2025-03-21,Album,Low Porch Records,2025 Low Porch Records,2025 Low Porch Records,Singer/Songwriter,4,Lost Garden,,Nora Vale,,USS1Z2500174,2:14,No,English,Nora Vale\r\nOpen Staircase,614141000487,Nora Vale,2025-03-21,2025-03-21,Album,Low Porch Records,2025 Low Porch Records,2025 Low Porch Records,Singer/Songwriter,5,Early Staircase,,Nora Vale,,USS1Z2500172,2:45,No,English,Nora Vale\r\nOpen Staircase,614141000487,Nora Vale,2025-03-21,2025-03-21,Album,Low Porch Records,2025 Low Porch Records,2025 Low Porch Records,Singer/Songwriter,6,Last Staircase,,Nora Vale,,USS1Z2200017,4:13,Yes,English,Nora Vale\r\nOpen Staircase,614141000487,Nora Vale,2025-03-21,2025-03-21,Album,Low Porch Records,2025 Low Porch Records,2025 Low Porch Records,Singer/Songwriter,7,Golden Postcard,,Nora Vale,,USS1Z2500175,2:18,No,English,Nora Vale\r\nOpen Staircase,614141000487,Nora Vale,2025-03-21,2025-03-21,Album,Low Porch Records,2025 Low Porch Records,2025 Low Porch Records,Singer/Songwriter,8,Last Kitchen,,Nora Vale,,USS1Z2300044,3:25,Yes,English,Nora Vale\r\nOpen Staircase,614141000487,Nora Vale,2025-03-21,2025-03-21,Album,Low Porch Records,2025 Low Porch Records,2025 Low Porch Records,Singer/Songwriter,9,Empty Harbor,,Nora Vale,,USS1Z2500173,3:47,No,English,Nora Vale\r\n","skip":[],"tables":{"rules":[{"id":"isrc-missing","group":"Codes","level":"error","title":"No ISRC","why":"An ISRC is a recording's ID number. Stores use it to know which song got played. If a song is already out, look up the one it came out with. A new one can start its play count over.","source":"ISRC standard","url":"https://isrc.ifpi.org/isrc-standard/structure","tool":"ISRC Search","toolUrl":"https://isrcsearch.ifpi.org/"},{"id":"isrc-format","group":"Codes","level":"error","title":"ISRC isn't valid","why":"An ISRC is two letters, three letters or numbers, then seven numbers. One wrong character can point to somebody else's song.","source":"ISRC standard","url":"https://isrc.ifpi.org/isrc-standard/structure","tool":"ISRC Search","toolUrl":"https://isrcsearch.ifpi.org/"},{"id":"isrc-shared","group":"Codes","level":"error","title":"Two songs with the same ISRC","why":"Every recording needs its own. When two songs share one, their plays get mixed together.","source":"ISRC bulletin 2015/01","url":"https://isrc.ifpi.org/images/downloads/Bulletin_2015-01_-_Validating_ISRC_Codes.pdf","tool":"ISRC Search","toolUrl":"https://isrcsearch.ifpi.org/"},{"id":"isrc-split","group":"Codes","level":"warning","title":"One song with two ISRCs","why":"A recording keeps the same ISRC everywhere it comes out, like a single that's also on the album. With two, its plays get counted separately.","source":"ISRC FAQ","url":"https://isrc.ifpi.org/faq"},{"id":"upc-missing","group":"Codes","level":"warning","title":"No UPC","why":"The UPC is the release's barcode, and every release needs its own. If it's already out, use the one it came out with."},{"id":"upc-format","group":"Codes","level":"error","title":"UPC isn't valid","why":"A UPC has 12 or 13 numbers. The last one is worked out from the others, which is how a typo gets caught.","source":"GS1 check digit","url":"https://www.gs1.org/services/check-digit-calculator"},{"id":"upc-shared","group":"Codes","level":"error","title":"Two releases with the same UPC","why":"Stores tell releases apart by their UPC, so one could replace the other."},{"id":"upc-mixed","group":"Codes","level":"error","title":"One release with two UPCs","why":"Stores would split it into two releases."},{"id":"release-mixed","group":"Codes","level":"error","title":"Songs on a release don't match","why":"Every song on a release needs the same release title, date, type and label."},{"id":"code-style","group":"Codes","level":"warning","title":"Dashes or spaces in a code","why":"They make a code easier to read, but they aren't part of it.","source":"ISRC bulletin 2015/01","url":"https://isrc.ifpi.org/images/downloads/Bulletin_2015-01_-_Validating_ISRC_Codes.pdf"},{"id":"missing-name","group":"Names and titles","level":"error","title":"Blank title or artist","why":"Nothing can go out without them."},{"id":"placeholder","group":"Names and titles","level":"error","title":"Placeholder text","why":"Somebody meant to come back to it. Stores turn down titles like \"Track 1\" and credits like \"TBD\".","source":"Apple Music Style Guide 2.18 and 3.1","url":"https://help.apple.com/itc/musicstyleguide/en.lproj/static.html"},{"id":"garbled","group":"Names and titles","level":"error","title":"Garbled letters","why":"An accent turned into symbols when the file was opened with the wrong setting. Listeners would see it that way too."},{"id":"spaces","group":"Names and titles","level":"warning","title":"Extra spaces","why":"They're hard to see, and they can make one name look like two."},{"id":"title-feat","group":"Names and titles","level":"error","title":"Featured artist in the title","why":"Featured artists have their own field, and stores add them to the title for you.","source":"Spotify metadata guidelines","url":"https://support.spotify.com/us/artists/article/metadata-formatting-guidelines/"},{"id":"title-version","group":"Names and titles","level":"warning","title":"Version in the title","why":"\"Live\" and \"Remix\" go in the version field, so stores can show them the same way every time.","source":"Apple Music Style Guide 3.9","url":"https://help.apple.com/itc/musicstyleguide/en.lproj/static.html"},{"id":"title-banned","group":"Names and titles","level":"error","title":"Words stores don't allow in a title","why":"Stores add labels like \"Explicit\" themselves, and send these back.","source":"Apple Music Style Guide 3.2 and 6.1","url":"https://help.apple.com/itc/musicstyleguide/en.lproj/static.html"},{"id":"title-case","group":"Names and titles","level":"warning","title":"All caps or all lowercase","why":"Apple asks for normal capitals. If that's how the artist writes it, leave it and tell your distributor.","source":"Apple Music Style Guide 3.20","url":"https://help.apple.com/itc/musicstyleguide/en.lproj/static.html"},{"id":"artist-style","group":"Names and titles","level":"error","title":"Artist written two ways","why":"A store can take them for two artists and split the music across two pages.","source":"Apple Music Style Guide 2.1","url":"https://help.apple.com/itc/musicstyleguide/en.lproj/static.html"},{"id":"artist-typo","group":"Names and titles","level":"warning","title":"Artist name could be a typo","why":"It's one or two letters away from a name you use a lot more. It could also be somebody else."},{"id":"artist-combined","group":"Names and titles","level":"warning","title":"Two artists in one field","why":"Each artist needs their own entry, or the song won't show up on their page. A band with \"and\" in its name is fine.","source":"Apple Music Style Guide 2.3","url":"https://help.apple.com/itc/musicstyleguide/en.lproj/static.html"},{"id":"writers-missing","group":"Credits","level":"error","title":"No songwriter","why":"Songwriters get paid separately from the artist. If nobody's listed, nobody gets that money."},{"id":"writers-short","group":"Credits","level":"warning","title":"Songwriter needs a full name","why":"Royalties need a first and last name to find the right person."},{"id":"splits-total","group":"Credits","level":"warning","title":"Splits don't add up to 100%","why":"Over 100%, the money can get held until the writers sort it out. Under, some of it has nobody to go to.","source":"The MLC, what an overclaim is","url":"https://help.themlc.com/en/support/what-is-an-overclaim-and-how-do-i-resolve-one-using-the-overclaims-tool"},{"id":"date-missing","group":"Dates and rights","level":"error","title":"No release date","why":"Stores need to know what day it goes live."},{"id":"date-format","group":"Dates and rights","level":"error","title":"Date isn't in the right format","why":"Stores want the year first, like 2025-03-14. Written as 3/4, it's March 4 in the US and April 3 almost everywhere else."},{"id":"date-order","group":"Dates and rights","level":"error","title":"Original date is after the release date","why":"The original date is the first time it came out anywhere, so it can't be later than this release.","source":"Apple Music Style Guide 5.1","url":"https://help.apple.com/itc/musicstyleguide/en.lproj/static.html"},{"id":"rights-missing","group":"Dates and rights","level":"warning","title":"No P line or C line","why":"The P line says who owns the recording. The C line says who owns the artwork."},{"id":"rights-format","group":"Dates and rights","level":"warning","title":"P line or C line looks off","why":"It should be a year and an owner. Stores add the symbol."},{"id":"genre-missing","group":"Details","level":"error","title":"No genre","why":"It decides which charts and pages the release can show up on."},{"id":"genre-unknown","group":"Details","level":"warning","title":"Genre isn't one stores use","why":"Stores have a set list, and anything else can get turned down."},{"id":"explicit-missing","group":"Details","level":"error","title":"Explicit is blank","why":"Every song needs an answer, even if it's no.","source":"Apple Music Style Guide 6.1","url":"https://help.apple.com/itc/musicstyleguide/en.lproj/static.html"},{"id":"explicit-format","group":"Details","level":"warning","title":"Explicit should be yes, no or clean","why":"When people write the same answer different ways, one of them gets missed."},{"id":"language-missing","group":"Details","level":"warning","title":"No language","why":"Stores use it to show the title and lyrics the right way."},{"id":"length-format","group":"Details","level":"error","title":"Length can't be read","why":"It should be minutes and seconds, like 3:45."},{"id":"length-short","group":"Details","level":"warning","title":"Shorter than 30 seconds","why":"Spotify counts a stream after 30 seconds, so a shorter song might never get one.","source":"Spotify, how your streams are counted","url":"https://support.spotify.com/us/artists/article/how-your-streams-are-counted/"},{"id":"track-order","group":"Details","level":"error","title":"Track numbers don't line up","why":"A gap usually means a song got left out of the file."},{"id":"type-mismatch","group":"Details","level":"warning","title":"Single, EP or album is wrong","why":"Up to three songs is a single and four to six is an EP. More than that, or more than 30 minutes, is an album.","source":"Apple Music Style Guide 3.3 and 3.4","url":"https://help.apple.com/itc/musicstyleguide/en.lproj/static.html"}],"fields":{"release":["release","release title","release name","album","album title","album name","product","product title","product name"],"upc":["upc","ean","upc/ean","ean/upc","upc code","barcode","release upc","product upc","gtin","icpn"],"release_artist":["release artist","release artist name","album artist","product artist"],"release_date":["release date","digital release date","street date","live date"],"original_date":["original release date","original date","first release date"],"type":["type","release type","product type","format"],"label":["label","label name","record label","release label","imprint"],"p_line":["p line","p copyright","phonographic copyright","(p)"],"c_line":["c line","c copyright","copyright","(c)"],"genre":["genre","primary genre","main genre"],"disc":["disc","disc number","disc no","volume","volume number"],"track":["track","track number","track no","track num","number","position"],"title":["title","track title","track name","song","song title","song name","recording title","recording name"],"version":["version","track version","title version","recording version","version title","mix","mix name","subtitle"],"artist":["artist","artists","artist name","track artist","track artists","main artist","main artists","primary artist","primary artists","recording artist","display artist","performer"],"featured":["featured artists","featured artist","featuring","features","feat","featured","guest artist"],"isrc":["isrc","isrc code","track isrc","recording isrc"],"length":["length","track length","duration","track duration","recording duration","time","running time"],"explicit":["explicit","explicit content","explicit lyrics","parental advisory","advisory"],"language":["language","audio language","lyrics language","track language"],"writers":["songwriters","songwriter","writers","writer","composers","composer","writer names","composer names","written by"]},"releaseFields":["release","upc","release_artist","release_date","original_date","type","label","p_line","c_line","genre"],"textFields":["release","release_artist","type","label","p_line","c_line","genre","title","version","artist","featured","language","writers"],"nameFields":["release_artist","artist","featured"],"fieldNames":{"release":"release title","release_artist":"release artist","title":"song title","artist":"artist"},"expected":["isrc","upc","writers","release_date","p_line","c_line","genre","explicit","language"],"banned":["album version","atmos","clean","clean version","digital single","dolby atmos","exclusive","explicit","explicit version","full version","lossless","official music video","original mix"],"filler":["???","n/a","tba","tbd","unknown","unknown artist","untitled track"],"oneName":["trad.","traditional"],"genres":["Alternative","Ambient","Blues","Children's Music","Christian & Gospel","Classical","Comedy","Country","Dance","Easy Listening","Electronic","Folk","Hip-Hop/Rap","Holiday","Indie","Jazz","Latin","Metal","New Age","Pop","Punk","R&B/Soul","Reggae","Rock","Singer/Songwriter","Soundtrack","Spoken Word","World"],"otherGenres":{"hiphop":"Hip-Hop/Rap","rap":"Hip-Hop/Rap","rnb":"R&B/Soul","rb":"R&B/Soul","soul":"R&B/Soul","altrock":"Alternative","alternativerock":"Alternative","electronica":"Electronic","edm":"Dance","indierock":"Indie","indiepop":"Indie","singersongwriter":"Singer/Songwriter","gospel":"Christian & Gospel","christian":"Christian & Gospel","kids":"Children's Music","childrens":"Children's Music"},"types":["","single","ep","album"],"explicit":["Yes","No","Clean"],"otherExplicit":{"y":"Yes","true":"Yes","1":"Yes","explicit":"Yes","e":"Yes","n":"No","false":"No","0":"No","not explicit":"No","none":"No"},"smallWords":["a","an","and","as","at","but","by","for","from","in","nor","of","on","or","the","to","vs","with"],"windows":[["€",128],["",129],["‚",130],["ƒ",131],["„",132],["…",133],["†",134],["‡",135],["ˆ",136],["‰",137],["Š",138],["‹",139],["Œ",140],["",141],["Ž",142],["",143],["",144],["‘",145],["’",146],["“",147],["”",148],["•",149],["–",150],["—",151],["˜",152],["™",153],["š",154],["›",155],["œ",156],["",157],["ž",158],["Ÿ",159]],"months":["january","february","march","april","may","june","july","august","september","october","november","december"]}}</script>
 <script>
 /* The same checks as the Python package, so a visitor can fix something or open their own
    file and see the result right away. Rules, genres and other lists come from Python. The
@@ -366,7 +400,7 @@ function CatalogChecks(tables) {
       }
     }
     if (cell || started || row.length) endRow();
-    return rows.filter((cells) => cells.some(clean));
+    return rows;
   }
 
   function toCsv(rows) {
@@ -374,26 +408,46 @@ function CatalogChecks(tables) {
     return rows.map((row) => `${row.map(quote).join(",")}\r\n`).join("");
   }
 
-  function parse(text) {
-    const rows = readCsv(text.replace(/^\ufeff/, ""));
-    if (!rows.length) throw new Error("This file is empty.");
-    const [header, ...cells] = rows;
-    const known = new Map(Object.entries(tables.fields).flatMap(([key, names]) => names.map((name) => [name, key])));
-    const columns = new Map();
-    header.forEach((title, index) => {
-      const key = known.get(clean(title).toLowerCase().replaceAll("_", " "));
-      if (key && !columns.has(key)) columns.set(key, index);
-    });
-    if (!columns.has("title") || !["isrc", "artist", "release"].some((key) => columns.has(key))) {
-      throw new Error("It needs a Title column, and an ISRC, Artist or Release column.");
+  const parse = (text, picks) => fromSheets([readCsv(text.replace(/^\ufeff/, ""))], picks);
+
+  // The first sheet that has a catalog in it.
+  function fromSheets(all, picks = {}) {
+    const sheets = all.filter((rows) => rows.some((row) => row.some(clean)));
+    if (!sheets.length) throw new Error("This file is empty.");
+    for (const rows of sheets) {
+      const start = rows.slice(0, 10).findIndex((row) => usable(matchColumns(row, picks)));
+      if (start < 0) continue;
+      const header = [...rows[start]];
+      const songs = [...rows.keys()].filter((i) => i > start && rows[i].some(clean));
+      if (!songs.length) throw new Error("There aren't any songs in it.");
+      const cells = songs.map((i) => header.map((_, column) => rows[i][column] ?? ""));
+      return new Catalog(header, matchColumns(header, picks), cells, songs.map((i) => i + 1));
     }
-    if (!cells.length) throw new Error("There aren't any songs in it.");
-    return new Catalog(header, columns, cells.map((row) => header.map((_, i) => row[i] ?? "")));
+    const error = new Error("It needs a column for the song title, and one for the artist, release or ISRC.");
+    error.rows = sheets[0]; // so somebody can point out which columns those are
+    throw error;
+  }
+  const usable = (columns) => columns.has("title") && ["isrc", "artist", "release"].some((key) => columns.has(key));
+
+  // A column name without its symbols. "℗ Line" and "(P) Line" come out as "pline".
+  const plain = (title) => skeleton(title.replaceAll("℗", "p").replaceAll("©", "c").replaceAll("#", "number"));
+  function matchColumns(header, picks) {
+    const known = new Map(Object.entries(tables.fields).flatMap(([key, names]) => names.map((name) => [plain(name), key])));
+    const chosen = new Map(Object.entries(picks).map(([title, key]) => [plain(title), key]));
+    const columns = new Map();
+    for (const names of [chosen, known]) {
+      header.forEach((title, index) => {
+        const key = names.get(plain(title));
+        const taken = [...columns.values()].includes(index) || (chosen.has(plain(title)) && names === known);
+        if (key && !columns.has(key) && !taken) columns.set(key, index);
+      });
+    }
+    return columns;
   }
 
   class Catalog {
-    constructor(header, columns, cells) {
-      Object.assign(this, { header, columns, cells });
+    constructor(header, columns, cells, numbers) {
+      Object.assign(this, { header, columns, cells, numbers });
     }
     get rows() {
       return this.cells.map((_, row) => row);
@@ -407,6 +461,9 @@ function CatalogChecks(tables) {
     get(row, name) {
       return clean(this.raw(row, name));
     }
+    mainArtist(row) {
+      return split(this.raw(row, "artist"))[0] ?? split(this.raw(row, "release_artist"))[0] ?? "";
+    }
     set(row, name, value) {
       if (!this.has(name)) {
         this.columns.set(name, this.header.length);
@@ -414,6 +471,10 @@ function CatalogChecks(tables) {
         for (const cells of this.cells) cells.push("");
       }
       this.cells[row][this.columns.get(name)] = value;
+    }
+    unknown() {
+      const known = new Set(this.columns.values());
+      return this.header.filter((name, i) => !known.has(i) && clean(name));
     }
     releases() {
       const releases = [];
@@ -454,6 +515,7 @@ function CatalogChecks(tables) {
     /^(?:live|live (?:at|in|from|on) .+|(?:.+ )?(?:remix|mix|edit|version|demo|instrumental|acoustic|unplugged|remaster|remastered)|remastered [0-9]{4})$/iu;
   const NUMBERED = new RegExp(`^(?:track|title|untitled)${S}*#?${S}*[0-9]+$`, "iu");
   const SYMBOL = new RegExp(`^(?:℗|©|\\((?:p|c)\\)|copyright)${S}*`, "iu");
+  const SHARE = new RegExp(`${S}*[(\\[]?${S}*([0-9]{1,3}(?:\\.[0-9]+)?)${S}*%${S}*[)\\]]?$`, "u");
   const banned = (text) => tables.banned.includes(text.toLowerCase());
   const filler = (text) => tables.filler.includes(text.toLowerCase());
 
@@ -472,7 +534,7 @@ function CatalogChecks(tables) {
     for (const [rows, value] of catalog.units("isrc")) {
       const found = (rule, ...rest) => problem(rule, rows, "isrc", value, ...rest);
       if (!clean(value)) {
-        yield found("isrc-missing", "Your distributor can assign one.");
+        yield found("isrc-missing", "If it's a new recording, your distributor can assign one.");
         continue;
       }
       const code = tidyIsrc(value);
@@ -505,7 +567,7 @@ function CatalogChecks(tables) {
       title = base;
     }
     if (banned(version)) version = "";
-    const artist = (split(catalog.raw(row, "artist"))[0] ?? "").replace(new RegExp(FEAT_AT_END, "giu"), "");
+    const artist = catalog.mainArtist(row).replace(new RegExp(FEAT_AT_END, "giu"), "");
     return [skeleton(title), skeleton(version) + (censored ? "/clean" : ""), skeleton(artist)];
   }
   const bare = (name) => name.replace(/^the/, "");
@@ -521,15 +583,24 @@ function CatalogChecks(tables) {
       const code = goodIsrc(catalog, row);
       if (code) group(byCode, code, row);
     }
-    for (const [code, rows] of byCode) {
+    for (const rows of byCode.values()) {
       if (rows.length < 2) continue;
       const names = new Map(rows.map((row) => [row, recording(catalog, row)]));
+      const owner = earliest(catalog, rows);
       for (const row of rows) {
-        const other = rows.find((r) => !sameRecording(names.get(r), names.get(row)));
-        if (other === undefined) continue;
-        yield problem("isrc-shared", [row], "isrc", code, `${song(catalog, other)} has it too.`);
+        if (sameRecording(names.get(owner), names.get(row))) continue;
+        const message = `It's also on ${song(catalog, owner)}${andFirst(catalog, owner, row)}`;
+        yield problem("isrc-shared", [row], "isrc", catalog.raw(row, "isrc"), message);
       }
     }
+  }
+  function earliest(catalog, rows) {
+    const out = (row) => knownDate(catalog, row, "release_date") ?? "9999";
+    return rows.reduce((best, row) => (out(row) < out(best) ? row : best));
+  }
+  function andFirst(catalog, first, row) {
+    const [one, two] = [first, row].map((r) => knownDate(catalog, r, "release_date"));
+    return one && two && one < two ? ", which came out first." : ".";
   }
 
   function* isrcSplit(catalog) {
@@ -539,15 +610,15 @@ function CatalogChecks(tables) {
       if (key[0] && key[2] && goodIsrc(catalog, row)) group(recordings, JSON.stringify(key), row);
     }
     for (const rows of recordings.values()) {
-      const out = (row) => knownDate(catalog, row, "release_date") ?? "9999";
-      const first = rows.reduce((best, row) => (out(row) < out(best) ? row : best));
+      const first = earliest(catalog, rows);
       const code = goodIsrc(catalog, first);
       const length = readLength(catalog.get(first, "length"));
       for (const row of rows) {
         const other = readLength(catalog.get(row, "length"));
         const differs = length && other && Math.abs(length - other) > SAME_LENGTH;
         if (goodIsrc(catalog, row) === code || differs) continue;
-        const message = `It's ${code} on ${catalog.get(first, "release") || "another release"}.`;
+        const where = catalog.get(first, "release") || "another release";
+        const message = `It's ${code} on ${where}${andFirst(catalog, first, row)}`;
         yield problem("isrc-split", [row], "isrc", catalog.raw(row, "isrc"), message, { isrc: code });
       }
     }
@@ -564,11 +635,11 @@ function CatalogChecks(tables) {
       if (isUpc(code)) {
         if (code !== value) yield found("code-style", `It's ${code}.`, { upc: code }, true);
       } else if (/^[0-9](\.[0-9]+)?[eE]\+?[0-9]+$/.test(code)) {
-        yield found("upc-format", "A spreadsheet shortened this number, so the real one has to be looked up.");
+        yield found("upc-format", "Excel rounded it to save this CSV. Check the Excel file and you'll get all of it.");
       } else if (!/^[0-9]+$/.test(code)) {
         yield found("upc-format", "It should only have numbers.");
       } else if (code.length === 11 && isUpc(`0${code}`)) {
-        yield found("upc-format", "A spreadsheet dropped the zero at the front.", { upc: `0${code}` }, true);
+        yield found("upc-format", "Excel dropped the zero at the front.", { upc: `0${code}` }, true);
       } else if (code.length === 12 || code.length === 13) {
         const digit = checkDigit(code.slice(0, -1));
         yield found("upc-format", `The last number should be ${digit} if the others are right.`);
@@ -597,11 +668,12 @@ function CatalogChecks(tables) {
       }
     }
     for (const [code, indexes] of users) {
-      if (indexes.length < 2) continue;
+      const owner = earliest(catalog, indexes.map((index) => releases[index][0]));
       for (const index of indexes) {
-        const other = releases[indexes.find((i) => i !== index)][0];
+        const [first] = releases[index];
+        if (first === owner) continue;
         const rows = releases[index].filter((row) => goodUpc(catalog, row) === code);
-        const message = `${catalog.get(other, "release")} has it too.`;
+        const message = `It's also on ${catalog.get(owner, "release")}${andFirst(catalog, owner, first)}`;
         yield problem("upc-shared", rows, "upc", catalog.raw(rows[0], "upc"), message);
       }
     }
@@ -802,27 +874,39 @@ function CatalogChecks(tables) {
     return null;
   }
 
+  function writerIn(text) {
+    const match = SHARE.exec(text);
+    return match ? [clean(text.slice(0, match.index)), text.slice(match.index)] : [text, ""];
+  }
   function* writers(catalog) {
     const full = new Map();
     for (const row of catalog.rows) {
-      for (const writer of split(catalog.raw(row, "writers"))) {
+      for (const [writer] of split(catalog.raw(row, "writers")).map(writerIn)) {
         if (!writer.includes(" ")) continue;
         const key = skeleton(writer.split(" ")[0]);
         if (!full.get(key)?.includes(writer)) group(full, key, writer);
       }
     }
     for (const [rows, value] of catalog.units("writers")) {
-      const listed = split(value);
-      if (!listed.length) {
+      const written = split(value).map(writerIn);
+      const listed = written.map(([name]) => name);
+      if (!listed.some(Boolean)) {
         yield problem("writers-missing", rows, "writers", value, "Ask the artist who wrote it.");
         continue;
       }
-      const whole = (w) => w.includes(" ") || filler(w) || tables.oneName.includes(w.toLowerCase());
+      const shares = written.filter(([, share]) => share).map(([, share]) => Number(SHARE.exec(share)[1]));
+      const total = Number(shares.reduce((sum, share) => sum + share, 0).toFixed(2));
+      if (shares.length && shares.length < listed.length) {
+        yield problem("splits-total", rows, "writers", value, "Some of the writers have a share and some don't.");
+      } else if (shares.length && Math.abs(total - 100) > 0.05) {
+        yield problem("splits-total", rows, "writers", value, `They add up to ${total}%.`);
+      }
+      const whole = (w) => !w || w.includes(" ") || filler(w) || tables.oneName.includes(w.toLowerCase());
       const short = listed.filter((w) => !whole(w));
       if (!short.length) continue;
       const matches = new Map(short.map((w) => [w, full.get(skeleton(w)) ?? []]));
       if ([...matches.values()].every((found) => found.length === 1)) {
-        const changes = { writers: join(listed.map((w) => matches.get(w)?.[0] ?? w)) };
+        const changes = { writers: join(written.map(([w, share]) => (matches.get(w)?.[0] ?? w) + share)) };
         const message = `Probably ${matches.get(short[0])[0]}, who's on other songs here.`;
         yield problem("writers-short", rows, "writers", value, message, changes);
       } else yield problem("writers-short", rows, "writers", value, `${short[0]} needs a last name.`);
@@ -974,7 +1058,7 @@ function CatalogChecks(tables) {
   }
 
   function song(catalog, row) {
-    const artist = catalog.get(row, "artist");
+    const artist = catalog.mainArtist(row);
     return `"${catalog.get(row, "title")}"${artist ? ` by ${artist}` : ""}`;
   }
 
@@ -999,7 +1083,8 @@ function CatalogChecks(tables) {
   function apply(catalog, problems) {
     const changes = [];
     const touched = new Set();
-    for (const { rule, rows, changes: wanted } of problems) {
+    for (const problem of problems) {
+      const { rule, rows, changes: wanted } = problem;
       const cells = rows.flatMap((row) => Object.keys(wanted).map((name) => `${row} ${name}`));
       if (cells.some((cell) => touched.has(cell))) continue;
       cells.forEach((cell) => touched.add(cell));
@@ -1008,7 +1093,7 @@ function CatalogChecks(tables) {
           const before = catalog.raw(row, field);
           if (before === after) continue;
           catalog.set(row, field, after);
-          changes.push({ row, field, before, after, rule });
+          changes.push({ row, field, before, after, rule, problem });
         }
       }
     }
@@ -1025,10 +1110,256 @@ function CatalogChecks(tables) {
     return changes;
   }
 
-  return { parse, check, standing, apply, fix, toCsv, clean, readDate, sayDate };
+  return { parse, fromSheets, readCsv, matchColumns, check, standing, apply, fix, toCsv, clean, readDate, sayDate };
 }
 
 if (typeof module !== "undefined") module.exports = CatalogChecks;
+
+</script>
+<script>
+/* Read and write Excel files in the browser, with nothing uploaded. sheets.py explains why
+   that matters for codes. The tests make sure both read the same files the same way. */
+const Sheets = (() => {
+  "use strict";
+  const DATES = new Set([14, 15, 16, 17, 22, 27, 28, 29, 30, 31, 34, 35, 36, 50, 51, 52, 53, 54, 55, 56, 57, 58]);
+  const TIMES = new Set([18, 19, 20, 21, 32, 33, 45, 46, 47]);
+  const unreadable = () => new Error("This couldn't be read as an Excel file.");
+
+  // ---------- The zip file around it ----------
+
+  async function unzip(bytes) {
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    let end = bytes.length - 22;
+    while (end >= 0 && view.getUint32(end, true) !== 0x06054b50) end--;
+    if (end < 0) throw unreadable();
+    const files = new Map();
+    let at = view.getUint32(end + 16, true);
+    for (let left = view.getUint16(end + 10, true); left > 0; left--) {
+      if (view.getUint32(at, true) !== 0x02014b50) throw unreadable();
+      const [size, nameSize, extra, comment] = [20, 28, 30, 32].map((i) =>
+        i === 20 ? view.getUint32(at + i, true) : view.getUint16(at + i, true));
+      const method = view.getUint16(at + 10, true);
+      const start = view.getUint32(at + 42, true);
+      const name = new TextDecoder().decode(bytes.subarray(at + 46, at + 46 + nameSize));
+      const data = start + 30 + view.getUint16(start + 26, true) + view.getUint16(start + 28, true);
+      files.set(name, { method, data: bytes.subarray(data, data + size) });
+      at += 46 + nameSize + extra + comment;
+    }
+    return async (name) => {
+      const file = files.get(name);
+      if (!file) return null;
+      if (file.method === 0) return new TextDecoder().decode(file.data);
+      if (file.method !== 8) throw unreadable();
+      const stream = new Blob([file.data]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+      return new Response(stream).text();
+    };
+  }
+
+  function crc(bytes) {
+    let sum = -1;
+    for (const byte of bytes) {
+      sum ^= byte;
+      for (let bit = 0; bit < 8; bit++) sum = (sum >>> 1) ^ (sum & 1 ? 0xedb88320 : 0);
+    }
+    return (sum ^ -1) >>> 0;
+  }
+  function zip(files) {
+    const parts = [];
+    const index = [];
+    let offset = 0;
+    const numbers = (...pairs) => {
+      const view = new DataView(new ArrayBuffer(pairs.reduce((sum, [size]) => sum + size, 0)));
+      let at = 0;
+      for (const [size, value] of pairs) {
+        if (size === 4) view.setUint32(at, value, true);
+        else view.setUint16(at, value, true);
+        at += size;
+      }
+      return new Uint8Array(view.buffer);
+    };
+    for (const [name, text] of files) {
+      const [title, data] = [new TextEncoder().encode(name), new TextEncoder().encode(text)];
+      const about = [[2, 20], [2, 0x800], [2, 0], [2, 0], [2, 33], [4, crc(data)], [4, data.length], [4, data.length], [2, title.length], [2, 0]];
+      parts.push(numbers([4, 0x04034b50], ...about), title, data);
+      index.push(numbers([4, 0x02014b50], [2, 20], ...about, [2, 0], [2, 0], [2, 0], [4, 0], [4, offset]), title);
+      offset += 30 + title.length + data.length;
+    }
+    const size = index.reduce((sum, part) => sum + part.length, 0);
+    const end = numbers([4, 0x06054b50], [2, 0], [2, 0], [2, files.length], [2, files.length], [4, size], [4, offset], [2, 0]);
+    return new Blob([...parts, ...index, end]);
+  }
+
+  // ---------- The XML inside it ----------
+
+  const TAG = /<(\/?)(?:[\w.-]+:)?([\w.-]+)((?:\s+[\w.:-]+\s*=\s*(?:"[^"]*"|'[^']*'))*)\s*(\/?)>([^<]*)/g;
+  const NAMED = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" };
+  const plain = (text) => text.replace(/&(?:#x([0-9a-f]+)|#([0-9]+)|(\w+));/gi, (whole, hex, number, name) =>
+    name ? NAMED[name] ?? whole : String.fromCodePoint(hex ? parseInt(hex, 16) : Number(number)));
+
+  // A small tree of { name, attributes, text, children }.
+  function parse(xml) {
+    if (xml === null) throw unreadable();
+    const root = { name: "", children: [] };
+    const open = [root];
+    const text = xml.replace(/<!--[\s\S]*?-->/g, "").replace(/\r\n?/g, "\n");
+    for (const [, closing, name, attributes, empty, inside] of text.matchAll(TAG)) {
+      if (closing) {
+        open.pop();
+        continue;
+      }
+      const node = { name, attributes: {}, text: plain(inside), children: [] };
+      for (const [, key, one, two] of attributes.matchAll(/([\w.:-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g)) {
+        node.attributes[key] = plain(one ?? two);
+      }
+      open.at(-1).children.push(node);
+      if (!empty) open.push(node);
+    }
+    if (open.length !== 1 || !root.children.length) throw unreadable();
+    return root.children[0];
+  }
+  function* find(node, name) {
+    if (node.name === name) yield node;
+    for (const child of node.children) yield* find(child, name);
+  }
+  const wordsIn = (node) => node.children.map((child) =>
+    (child.name === "t" ? child.text : child.name === "r" ? wordsIn(child) : "")).join("");
+
+  // ---------- Reading ----------
+
+  async function read(bytes) {
+    const get = await unzip(bytes);
+    const workbook = parse(await get("xl/workbook.xml"));
+    const links = parse(await get("xl/_rels/workbook.xml.rels")).children;
+    const targets = new Map(links.map(({ attributes }) => [attributes.Id, (attributes.Target ?? "").replace(/^\/xl\//, "")]));
+    const strings = await get("xl/sharedStrings.xml");
+    const shared = strings === null ? [] : parse(strings).children.map(wordsIn);
+    const styles = await get("xl/styles.xml");
+    const kinds = styles === null ? [] : kindsOf(parse(styles));
+    const properties = [...find(workbook, "workbookPr")][0];
+    const from1904 = ["1", "true"].includes(properties?.attributes.date1904);
+
+    const sheets = [];
+    for (const { attributes } of find(workbook, "sheet")) {
+      const link = Object.entries(attributes).find(([key]) => key.endsWith(":id"));
+      const target = targets.get(link?.[1]) ?? "";
+      if ((attributes.state ?? "visible") !== "visible" || !target.startsWith("worksheets/")) continue;
+      sheets.push(rowsOf(parse(await get(`xl/${target}`)), shared, kinds, from1904));
+    }
+    return sheets;
+  }
+
+  function rowsOf(sheet, shared, kinds, from1904) {
+    const rows = [];
+    for (const row of find(sheet, "row")) {
+      const number = Number(row.attributes.r ?? rows.length + 1);
+      while (rows.length < number) rows.push([]); // empty rows are left out of the file
+      const cells = rows[number - 1];
+      for (const cell of find(row, "c")) {
+        const place = /^[A-Z]+/.exec(cell.attributes.r ?? "");
+        const column = place ? columnOf(place[0]) : cells.length;
+        while (cells.length <= column) cells.push("");
+        cells[column] = valueOf(cell, shared, kinds, from1904);
+      }
+    }
+    return rows;
+  }
+
+  const two = (number) => String(number).padStart(2, "0");
+  function valueOf(cell, shared, kinds, from1904) {
+    const kind = cell.attributes.t ?? "n";
+    if (kind === "inlineStr") return [...find(cell, "is")].map(wordsIn).join("");
+    const value = [...find(cell, "v")][0]?.text ?? "";
+    if (kind === "s") return value ? shared[Number(value)] : "";
+    if (kind === "b") return value === "1" ? "Yes" : "No";
+    if (kind !== "n" || !value) return value;
+    const number = Number(value);
+    if (Number.isNaN(number)) throw unreadable();
+    const shownAs = kinds[Number(cell.attributes.s ?? 0)] ?? "";
+    if (shownAs === "date" && number > 0 && number < 2958466) {
+      const start = from1904 ? Date.UTC(1904, 0, 1) : Date.UTC(1899, 11, 30);
+      return new Date(start + Math.trunc(number) * 86400000).toISOString().slice(0, 10);
+    }
+    if ((shownAs === "time" || shownAs === "minutes") && number >= 0 && number < 100) {
+      const seconds = Math.round(number * 86400);
+      const [hours, minutes, left] = [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60];
+      if (shownAs === "minutes") return `${hours}:${two(minutes)}`;
+      return hours ? `${hours}:${two(minutes)}:${two(left)}` : `${minutes}:${two(left)}`;
+    }
+    return String(number);
+  }
+
+  function kindsOf(styles) {
+    const codes = new Map([...find(styles, "numFmt")].map(({ attributes }) => [Number(attributes.numFmtId ?? 0), attributes.formatCode ?? ""]));
+    const formats = [...find(styles, "cellXfs")][0]?.children.filter((item) => item.name === "xf") ?? [];
+    return formats.map((item) => kindOf(Number(item.attributes.numFmtId ?? 0), codes));
+  }
+  function kindOf(number, codes) {
+    if (!codes.has(number)) {
+      if (DATES.has(number)) return "date";
+      if (number === 18 || number === 20) return "minutes";
+      return TIMES.has(number) ? "time" : "";
+    }
+    const code = codes.get(number).toLowerCase().replace(/"[^"]*"|\\.|_.|\*./g, "");
+    const elapsed = /\[(h+|m+|s+)\]/.exec(code)?.[0] ?? "";
+    const rest = code.replace(/\[[^\]]*\]/g, "");
+    if (/[yd]/.test(rest)) return "date";
+    if (elapsed || /[hs]/.test(rest)) return (rest + elapsed).includes("s") ? "time" : "minutes";
+    return "";
+  }
+  const columnOf = (letters) => [...letters].reduce((sum, letter) => sum * 26 + letter.charCodeAt(0) - 64, 0) - 1;
+
+  // ---------- Writing ----------
+
+  const TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml";
+  const LINKS = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+  const MAIN = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
+  const PACKAGE = "http://schemas.openxmlformats.org/package/2006";
+  const HEAD = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
+  const safe = (text) => text.replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g, "")
+    .replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+  function lettersOf(column) {
+    let letters = "";
+    for (let left = column + 1; left; left = Math.floor((left - 1) / 26)) {
+      letters = String.fromCharCode(65 + ((left - 1) % 26)) + letters;
+    }
+    return letters;
+  }
+
+  // An Excel file with a bold first row, where every cell is text.
+  function write(sheets) {
+    const each = (make) => sheets.map((sheet, i) => make(i + 1, sheet)).join("");
+    return zip([
+      ["[Content_Types].xml", `<Types xmlns="${PACKAGE}/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="${TYPE}.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="${TYPE}.styles+xml"/>${each((n) => `<Override PartName="/xl/worksheets/sheet${n}.xml" ContentType="${TYPE}.worksheet+xml"/>`)}</Types>`],
+      ["_rels/.rels", `<Relationships xmlns="${PACKAGE}/relationships"><Relationship Id="rId1" Type="${LINKS}/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
+      ["xl/workbook.xml", `<workbook xmlns="${MAIN}" xmlns:r="${LINKS}"><sheets>${each((n, [name]) => `<sheet name="${safe(name)}" sheetId="${n}" r:id="rId${n}"/>`)}</sheets></workbook>`],
+      ["xl/_rels/workbook.xml.rels", `<Relationships xmlns="${PACKAGE}/relationships">${each((n) => `<Relationship Id="rId${n}" Type="${LINKS}/worksheet" Target="worksheets/sheet${n}.xml"/>`)}<Relationship Id="rId${sheets.length + 1}" Type="${LINKS}/styles" Target="styles.xml"/></Relationships>`],
+      ["xl/styles.xml", STYLES],
+      ...sheets.map(([, rows], i) => [`xl/worksheets/sheet${i + 1}.xml`, sheetXml(rows)]),
+    ].map(([name, text]) => [name, HEAD + text]));
+  }
+  // Format 49 is Text. Style 1 is a plain cell and style 2 is the bold first row.
+  const cellStyle = (format, font) => `<xf numFmtId="${format}" fontId="${font}" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1"/>`;
+  const STYLES = `<styleSheet xmlns="${MAIN}"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="3">${cellStyle(0, 0)}${cellStyle(49, 0)}${cellStyle(49, 1)}</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
+
+  function sheetXml(rows) {
+    const width = Math.max(...rows.map((row) => row.length));
+    const columns = Array.from({ length: width }, (_, i) => {
+      const longest = rows.reduce((most, row) => Math.max(most, row[i]?.length ?? 0), 0);
+      return `<col min="${i + 1}" max="${i + 1}" width="${Math.min(Math.max(longest + 2, 8), 40)}" style="1" customWidth="1"/>`;
+    }).join("");
+    const body = rows.map((row, r) => {
+      const cells = row.map((value, c) => (value
+        ? `<c r="${lettersOf(c)}${r + 1}" s="${r ? 1 : 2}" t="inlineStr"><is><t xml:space="preserve">${safe(value)}</t></is></c>` : ""));
+      return `<row r="${r + 1}">${cells.join("")}</row>`;
+    }).join("");
+    // Without ignoredErrors, Excel puts a green warning on every code for being text.
+    return `<worksheet xmlns="${MAIN}"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${columns}</cols><sheetData>${body}</sheetData><ignoredErrors><ignoredError sqref="A1:${lettersOf(width - 1)}${rows.length}" numberStoredAsText="1"/></ignoredErrors></worksheet>`;
+  }
+
+  return { read, write };
+})();
+
+if (typeof module !== "undefined") module.exports = Sheets;
 
 </script>
 <script>
@@ -1040,14 +1371,14 @@ if (typeof module !== "undefined") module.exports = CatalogChecks;
   const $ = (id) => document.getElementById(id);
   const narrow = matchMedia("(max-width: 860px)");
   const EXAMPLE = "example";
-  const SHOWN = 40; // cards on screen before "Show more"
+  const SHOWN = 40; // how many to list before "Show more"
 
   // Build page elements without ever treating a title as HTML.
   function el(tag, props = {}, ...children) {
     const node = document.createElement(tag);
     for (const [key, value] of Object.entries(props)) {
       if (key.startsWith("on")) node.addEventListener(key.slice(2), value);
-      else if (key in node && !key.includes("-")) node[key] = value;
+      else if (key in node && !key.includes("-") && key !== "list") node[key] = value;
       else node.setAttribute(key, value);
     }
     node.append(...children.flat().filter((child) => child !== null && child !== undefined));
@@ -1056,76 +1387,141 @@ if (typeof module !== "undefined") module.exports = CatalogChecks;
   const button = (className, text, onclick, more = {}) =>
     el("button", { type: "button", className, onclick, ...more }, text);
   const plural = (n, word) => `${n.toLocaleString("en-US")} ${word}${n === 1 ? "" : "s"}`;
+  const listed = (words, last = "and") =>
+    (words.length < 3 ? words.join(` ${last} `) : `${words.slice(0, -1).join(", ")}, ${last} ${words.at(-1)}`);
   const dot = (status) => el("i", { className: `dot ${status}`, "aria-hidden": "true" });
   const STATUS = { ready: "Ready to send", look: "Worth a look", fix: "Can't go out yet" };
   const TONE = { error: "fix", warning: "look" };
 
   // ---------- State ----------
 
-  const state = { view: "problems", rule: null, release: null, filter: "all", more: false, note: "", pane: "list" };
-  let file; // the open catalog, everything done to it, and what that leaves
+  const state = { view: "todo", rule: null, release: null, filter: "all", query: "", more: false, pane: "list" };
+  let file; // the open catalog and everything done to it
   let problems;
   let releases;
 
-  function openFile(text, name) {
-    const catalog = Checks.parse(text);
-    file = { name, text, catalog, changes: [], undo: [], left: new Set() };
-    Object.assign(state, { rule: null, release: null, filter: "all", more: false, note: "", pane: "list" });
+  function openFile(sheets, name, picks = {}) {
+    const catalog = Checks.fromSheets(sheets, picks);
+    file = { name, sheets, picks, catalog, done: [], undo: [] };
+    Object.assign(state, { rule: null, release: null, filter: "all", query: "", more: false, pane: "list" });
     recheck();
   }
+  const openExample = () => openFile([Checks.readCsv(data.catalog)], EXAMPLE);
   const keyOf = (p) => JSON.stringify([p.rule, p.field, p.rows, p.value]);
+  const left = () => file.done.filter((one) => one.kind === "left");
+  const changed = () => file.done.filter((one) => one.kind === "change");
   function recheck() {
-    const found = Checks.check(file.catalog).filter((p) => !data.skip.includes(p.rule));
-    problems = found.filter((p) => !file.left.has(keyOf(p)));
+    const skipped = new Set(left().map((one) => one.key));
+    problems = Checks.check(file.catalog).filter((p) => !data.skip.includes(p.rule) && !skipped.has(keyOf(p)));
     releases = Checks.standing(file.catalog, problems);
   }
+  const ready = () => releases.filter((release) => release.status === "ready").length;
+  const rulesLeft = () => tables.rules.filter((rule) => problems.some((p) => p.rule === rule.id));
 
-  // Every change keeps a copy of how things were, so it can be undone.
-  const copyOf = ({ header, columns, cells }) =>
-    ({ header: [...header], columns: new Map(columns), cells: cells.map((row) => [...row]) });
-  function change(make, said) {
-    const before = { ...copyOf(file.catalog), changes: file.changes, left: new Set(file.left), rule: state.rule };
+  // ---------- Changing things ----------
+
+  // Every step keeps a copy of how things were, so it can be undone. `make` returns the
+  // changes it made, and `say` turns what happened into the words for the pop-up.
+  function step(make, say) {
+    const { header, columns, cells } = file.catalog;
+    const before = {
+      cells: { header: [...header], columns: new Map(columns), cells: cells.map((row) => [...row]) },
+      done: file.done,
+      rule: state.rule,
+    };
     const had = ready();
     const made = make() ?? [];
     file.undo = [...file.undo.slice(-49), before];
-    file.changes = [...made, ...file.changes]; // the newest go first
+    file.done = [...together(made), ...file.done]; // the newest go first
     recheck();
     keepPlace();
-    const more = ready() - had;
-    const news = more > 0 ? ` ${plural(more, "more release")} ready to send.` : "";
-    state.note = (said ?? "") + (said ? news : "");
     draw();
-    $("said").textContent = `${said ?? "Done."}${news}`;
+    const more = ready() - had;
+    toast(`${say(made)}${more > 0 ? ` ${plural(more, "more release")} ${more === 1 ? "is" : "are"} ready to send.` : ""}`, { see: true, undo: true });
+    return made;
+  }
+  // One line in the Done list for each problem, even if fixing it changed 12 songs.
+  function together(made) {
+    const groups = new Map();
+    for (const { problem, ...one } of made) {
+      if (!groups.has(problem)) groups.set(problem, { kind: "change", rule: one.rule, about: where(problem), cells: [] });
+      groups.get(problem).cells.push(one);
+    }
+    return [...groups.values()];
   }
   function undo() {
-    const { changes, left, rule, ...cells } = file.undo.pop();
+    const { cells, done, rule } = file.undo.pop();
     Object.assign(file.catalog, cells);
-    Object.assign(file, { changes, left });
+    file.done = done;
     recheck();
-    Object.assign(state, { rule, note: "" });
+    state.rule = rule;
     draw();
-    $("said").textContent = "Undone.";
+    toast("Undone.");
   }
-  const ready = () => releases.filter((release) => release.status === "ready").length;
-  const easy = () => problems.filter((p) => p.safe);
-  const rulesLeft = () => tables.rules.filter((rule) => problems.some((p) => p.rule === rule.id));
+  function startOver() {
+    step(() => {
+      const { header, columns, cells } = Checks.fromSheets(file.sheets, file.picks);
+      Object.assign(file.catalog, { header, columns, cells });
+      file.done = [];
+    }, () => "Back to the start.");
+  }
 
   // When the last problem of a kind is gone, move on to the next kind.
   function keepPlace() {
-    if (state.rule && !problems.some((p) => p.rule === state.rule)) {
-      const order = tables.rules.map((rule) => rule.id);
-      const level = RULES.get(state.rule).level;
-      const left = rulesLeft();
-      const after = (rule) => order.indexOf(rule.id) > order.indexOf(state.rule);
-      const next = left.find((r) => r.level === level && after(r)) ?? left.find((r) => r.level === level) ?? left[0];
-      state.rule = next?.id ?? null;
-      state.more = false;
-    }
+    if (!state.rule || problems.some((p) => p.rule === state.rule)) return;
+    const order = tables.rules.map((rule) => rule.id);
+    const { level } = RULES.get(state.rule);
+    const others = rulesLeft();
+    const after = (rule) => order.indexOf(rule.id) > order.indexOf(state.rule);
+    const next = others.find((r) => r.level === level && after(r)) ?? others.find((r) => r.level === level) ?? others[0];
+    Object.assign(state, { rule: next?.id ?? null, more: false });
   }
 
-  function fixEasy() {
-    const wanted = (p) => p.safe && !data.skip.includes(p.rule) && !file.left.has(keyOf(p));
-    change(() => Checks.fix(file.catalog, wanted), "Fixed the easy ones.");
+  const fixEasy = () => {
+    const skipped = new Set(left().map((one) => one.key));
+    const wanted = (p) => p.safe && !data.skip.includes(p.rule) && !skipped.has(keyOf(p));
+    step(() => Checks.fix(file.catalog, wanted), (made) => `Fixed ${plural(together(made).length, "thing")}.`);
+  };
+  const leave = (some, said) => step(() => {
+    const names = some.map((p) => ({ kind: "left", key: keyOf(p), rule: p.rule, about: where(p) }));
+    file.done = [...names, ...file.done];
+  }, () => said);
+
+  // Something typed by hand. It gets checked like anything else, so say so if it's still wrong.
+  function save(rows, field, value, title, rule = "typed") {
+    step(() => Checks.apply(file.catalog, [{ rule, rows, changes: { [field]: value } }]), () => {
+      const still = problems.find((p) => p.field === field && p.rows.some((row) => rows.includes(row)));
+      return still ? `Saved "${title}", but it still needs work. ${still.message}` : `Saved "${title}".`;
+    });
+  }
+
+  // Take back one thing from the Done list, along with anything done to the same cell since.
+  function putBack(one) {
+    step(() => {
+      const at = file.done.indexOf(one);
+      const cells = one.cells ?? [];
+      for (const { row, field, before } of cells) file.catalog.set(row, field, before);
+      const touches = (other) => other.cells?.some((a) => cells.some((b) => a.row === b.row && a.field === b.field));
+      file.done = file.done.filter((other, i) => other !== one && !(i < at && touches(other)));
+    }, () => `"${one.about[0]}" is back on the to-do list.`);
+  }
+
+  // ---------- The pop-up that says what just happened ----------
+
+  let timer;
+  function toast(text, { see = false, undo: canUndo = false } = {}) {
+    const box = $("toast");
+    const close = () => box.classList.remove("open");
+    box.replaceChildren(el("p", {}, text), el("div", {},
+      see && file.done.length && state.view !== "done"
+        ? button("quiet", "See it in Done", () => { close(); show("done"); $("detail").focus({ preventScroll: true }); }) : null,
+      canUndo ? button("quiet", "Undo", undo) : null));
+    box.classList.add("open");
+    clearTimeout(timer);
+    const wait = () => { clearTimeout(timer); timer = setTimeout(close, 7000); };
+    box.onmouseenter = box.onfocusin = () => clearTimeout(timer);
+    box.onmouseleave = wait;
+    wait();
   }
 
   // ---------- Top of the page ----------
@@ -1135,7 +1531,8 @@ if (typeof module !== "undefined") module.exports = CatalogChecks;
     const total = releases.length;
     $("note").textContent = mine ? file.name : data.note;
     $("ready").textContent =
-      ready() === total ? (total === 1 ? "It's ready to send" : `All ${total} releases are ready to send`)
+      total === 1 ? (ready() ? "This release is ready to send" : "This release isn't ready to send yet")
+        : ready() === total ? `All ${total} releases are ready to send`
         : `${ready()} of ${plural(total, "release")} ${ready() === 1 ? "is" : "are"} ready to send`;
     $("counts").replaceChildren(
       ...Object.entries(STATUS).map(([status, words]) => {
@@ -1143,96 +1540,109 @@ if (typeof module !== "undefined") module.exports = CatalogChecks;
         const bar = $("bar").querySelector(`.${status}`);
         bar.style.flex = `${count} 1 0`;
         bar.hidden = !count;
-        return el("span", {}, dot(status), `${count} ${words.toLowerCase()}`);
+        return el("span", { hidden: !count }, dot(status), `${count} ${words.toLowerCase()}`);
       }));
 
-    const simple = easy().length;
-    const parts = [];
-    if (simple) {
-      parts.push(button("solid", `Fix the ${simple === 1 ? "easy one" : `${simple} easy ones`}`, () => {
-        fixEasy();
-        $("ready").scrollIntoView({ block: "center" });
-      }));
-      parts.push(el("p", {}, "The ones with only one right answer."));
-    } else if (problems.length) {
-      parts.push(el("p", {}, `The easy ones are done. ${plural(problems.length, "problem")} left that ${problems.length === 1 ? "needs" : "need"} a person.`));
-    }
-    if (file.undo.length) parts.push(button("quiet", "Undo", undo));
-    $("easy").replaceChildren(...parts);
+    const simple = problems.filter((p) => p.safe).length;
+    $("easy").replaceChildren(...[
+      simple ? button("solid", `Fix the ${simple === 1 ? "easy one" : `${simple} easy ones`}`, fixEasy) : null,
+      simple ? el("p", {}, "Only the ones with one right answer.") : null,
+      !simple && problems.length ? el("p", {}, `The easy ones are done. ${problems.length} left for you to decide.`) : null,
+      file.undo.length ? el("div", { className: "row" },
+        button("quiet", "Undo", undo),
+        file.done.length ? button("quiet", "Start over", startOver) : null) : null,
+    ].filter(Boolean));
 
-    const counts = { problems: problems.length, releases: total, changes: file.changes.length };
-    for (const [name, count] of Object.entries(counts)) {
+    const counts = { todo: ["To do", problems.length], releases: ["Releases", total], done: ["Done", file.done.length] };
+    for (const [name, [words, count]] of Object.entries(counts)) {
       const tab = $(`tab-${name}`);
-      tab.textContent = `${name[0].toUpperCase()}${name.slice(1)} (${count.toLocaleString("en-US")})`;
+      const text = `${words} (${count.toLocaleString("en-US")})`;
+      if (name === "done" && tab.textContent !== text && count) {
+        tab.classList.remove("bump");
+        requestAnimationFrame(() => tab.classList.add("bump"));
+      }
+      tab.textContent = text;
       tab.setAttribute("aria-selected", state.view === name);
       tab.tabIndex = state.view === name ? 0 : -1;
     }
+
+    const missing = tables.expected.filter((field) => !file.catalog.has(field)).map(fieldName);
+    const unknown = file.catalog.unknown();
+    $("about").hidden = !mine || !(missing.length || unknown.length);
+    $("about").replaceChildren(...[
+      missing.length ? `There's no column for ${listed(missing, "or")}, so nothing checked ${missing.length === 1 ? "it" : "them"}. ` : "",
+      unknown.length ? `${listed(unknown.map((name) => `"${name}"`))} ${unknown.length === 1 ? "wasn't" : "weren't"} recognized. ` : "",
+      unknown.length ? button("quiet", "Match columns", () => toggleOwn(true, () => drawMatch(file.sheets, file.name))) : "",
+    ]);
   }
 
   // ---------- One problem ----------
 
+  const NAMES = { title: "song title", release: "release title", upc: "UPC", isrc: "ISRC", p_line: "P line", c_line: "C line" };
+  const fieldName = (field) => NAMES[field] ?? tables.fields[field][0];
+  const upper = (text) => text.replace(/^./, (letter) => letter.toUpperCase());
   const columnName = (field) => {
     const { header, columns } = file.catalog;
-    if (columns.has(field)) return header[columns.get(field)].trim();
-    return tables.fields[field][0].replace(/^./, (letter) => letter.toUpperCase());
+    return columns.has(field) ? header[columns.get(field)].trim() : upper(fieldName(field));
   };
   const shown = (text) => (Checks.clean(text) ? text : el("span", { className: "blank" }, "blank"));
+  const titleOf = (row) => file.catalog.get(row, "title") || "No title";
 
   function where(p) {
     const { catalog } = file;
     const [first] = p.rows;
     const release = catalog.get(first, "release");
     const byRelease = tables.releaseFields.includes(p.field);
-    const artist = catalog.get(first, byRelease ? "release_artist" : "artist") || catalog.get(first, "artist");
-    const row = p.rows.length === 1 ? `row ${first + 2}` : plural(p.rows.length, "song");
     const title = byRelease ? release : catalog.get(first, "title");
-    const about = [artist, byRelease || release === title ? "" : `on ${release}`, row];
-    return [title || "No title", about.filter((part) => part && part !== "on ").join(", ")];
+    const place = p.rows.length === 1 ? `row ${catalog.numbers[first]}` : plural(p.rows.length, "song");
+    const about = [catalog.mainArtist(first), byRelease || !release || release === title ? "" : `on ${release}`, place];
+    return [title || "No title", about.filter(Boolean).join(", ")];
   }
 
   function card(p) {
     const { catalog } = file;
     const [title, about] = where(p);
     const suggested = Object.entries(p.changes);
-    const use = (changes, said) =>
-      change(() => Checks.apply(catalog, [{ ...p, changes }]), said ?? `Fixed "${title}".`);
+    const use = (changes) => step(() => Checks.apply(catalog, [{ ...p, changes }]), () => `Fixed "${title}".`);
 
     const actions = [];
     if (suggested.length) {
       actions.push(button("solid", "Use this", () => use(p.changes)));
       if (suggested.length === 1) actions.push(button("plain", "Type something else", (event) => typeIt(event.currentTarget)));
-    } else actions.push(...choices(p, use));
-    actions.push(button("quiet", "Leave it", () => change(() => { file.left.add(keyOf(p)); }, `Left "${title}" the way it is.`)));
+    } else actions.push(...choices(p, title, use));
+    actions.push(button("quiet", "Leave it", () => leave([p], `Left "${title}" the way it is.`)));
 
     // Swap the buttons for a box to type in.
     function typeIt(from) {
       const row = from.closest(".row");
-      row.replaceChildren(...typing(p, use), button("quiet", "Cancel", draw));
+      row.replaceChildren(...typing(p, title), button("quiet", "Cancel", draw));
       row.querySelector("input").select();
     }
 
     return el("section", { className: "card" },
       el("h3", {}, title),
-      el("p", { className: "about" }, about),
+      el("p", { className: "muted" }, about),
       el("p", { className: "says" }, p.message),
       suggested.length || Checks.clean(p.value)
         ? el("dl", { className: "swap" },
           (suggested.length ? suggested : [[p.field, null]]).flatMap(([field, after]) => {
             const before = field === p.field ? p.value : catalog.raw(p.rows[0], field);
-            if (after === null) return [el("dt", {}, columnName(field)), el("dd", {}, shown(before))];
             return [
               el("dt", {}, columnName(field)),
-              el("dd", {},
-                Checks.clean(before) ? [el("s", { className: "was" }, before), " "] : null,
-                el("span", { className: "now" }, shown(after))),
+              after === null ? el("dd", {}, shown(before)) : el("dd", {}, swap(before, after)),
             ];
           }))
         : null,
       el("div", { className: "row" }, actions));
   }
+  const swap = (before, after) => [
+    Checks.clean(before) ? el("s", { className: "was" }, before) : null,
+    Checks.clean(before) ? " " : null,
+    el("span", { className: "now" }, shown(after)),
+  ].filter(Boolean);
 
   // What to offer when there's no suggestion.
-  function choices(p, use) {
+  function choices(p, title, use) {
     if (p.field === "explicit") return tables.explicit.map((answer) => button("plain", answer, () => use({ explicit: answer })));
     if (p.rule === "date-format") {
       const dates = Checks.readDate(Checks.clean(p.value));
@@ -1244,22 +1654,23 @@ if (typeof module !== "undefined") module.exports = CatalogChecks;
         tables.genres.map((genre) => el("option", {}, genre)));
       return [select];
     }
-    return typing(p, use);
+    return typing(p, title);
   }
-  function typing(p, use) {
+  function typing(p, title) {
     const input = el("input", {
       value: Checks.clean(p.value),
-      "aria-label": columnName(p.field),
-      placeholder: p.field === "writers" ? "First and last, separated by semicolons" : columnName(p.field),
+      "aria-label": `${columnName(p.field)} for ${title}`,
+      placeholder: p.field === "writers" ? "First and last name" : columnName(p.field),
       autocomplete: "off",
       spellcheck: false,
-      onkeydown: (event) => { if (event.key === "Enter") save(); },
+      onkeydown: (event) => { if (event.key === "Enter") done(); },
     });
-    const save = () => {
-      if (input.value === p.value) return input.focus();
-      use({ [p.field]: input.value }, `Saved "${where(p)[0]}".`);
+    const done = () => {
+      if (input.value !== p.value) return save(p.rows, p.field, input.value, title, p.rule);
+      input.focus();
+      return toast(input.value ? "That's what it already says. Type something new, or leave it." : "Type something first, or leave it.");
     };
-    return [input, button("plain", "Save", save)];
+    return [input, button("plain", "Save", done)];
   }
 
   function cards(list) {
@@ -1272,144 +1683,200 @@ if (typeof module !== "undefined") module.exports = CatalogChecks;
     ];
   }
 
-  // ---------- Views ----------
+  // ---------- To do ----------
 
   const up = (words) => button("quiet up", `← ${words}`, () => { state.pane = "list"; draw(); });
-  const note = () => (state.note ? el("p", { className: "note" }, state.note) : null);
+  const outside = (words, url) => el("a", { href: url, target: "_blank", rel: "noopener" }, words);
 
-  function drawProblems() {
-    const left = rulesLeft();
-    if (!left.some((rule) => rule.id === state.rule)) state.rule = left[0]?.id ?? null;
+  function drawTodo() {
+    const rules = rulesLeft();
+    if (!rules.some((rule) => rule.id === state.rule)) state.rule = rules[0]?.id ?? null;
+    if (!rules.length) {
+      return [[], [el("h2", {}, "Nothing left to do"), el("p", {}, "Every release is ready to send."), ...takeaway()]];
+    }
     const items = [];
     for (const [level, heading] of [["error", "Has to be fixed"], ["warning", "Worth a look"]]) {
-      const rules = left.filter((rule) => rule.level === level);
-      if (!rules.length) continue;
+      const some = rules.filter((rule) => rule.level === level);
+      if (!some.length) continue;
       items.push(el("h3", {}, dot(TONE[level]), heading));
-      items.push(el("ul", {}, rules.map((rule) => el("li", {},
+      items.push(el("ul", {}, some.map((rule) => el("li", {},
         el("button", {
           type: "button",
           "aria-current": rule.id === state.rule,
-          onclick: () => { Object.assign(state, { rule: rule.id, more: false, note: "", pane: "detail" }); draw(true); },
+          onclick: () => { Object.assign(state, { rule: rule.id, more: false, pane: "detail" }); draw(true); },
         },
         el("strong", {}, rule.title),
         el("span", {}, problems.filter((p) => p.rule === rule.id).length))))));
     }
-    if (left.length) items.push(button("quiet", "Copy this list", copyList));
-    if (file.left.size) items.push(el("p", { className: "muted" }, `${file.left.size} left as is. `,
-      button("quiet", "Bring back", () => change(() => { file.left.clear(); }, "They're back on the list."))));
+    items.push(button("plain wide", "Copy as a list for each artist", copyList));
 
     const rule = RULES.get(state.rule);
-    if (!rule) {
-      return [items, [note(), el("h2", {}, "Nothing left to fix"),
-        el("p", {}, "Every release is ready to send."), ...downloads()]];
-    }
     const mine = problems.filter((p) => p.rule === rule.id);
     const safe = mine.filter((p) => p.safe);
+    const links = [rule.url ? outside(rule.source, rule.url) : null, rule.toolUrl ? outside("Look up an ISRC", rule.toolUrl) : null];
+    const together = [
+      safe.length > 1
+        ? button("solid", `Fix ${safe.length === mine.length ? "all" : "the easy"} ${safe.length}`, () =>
+          step(() => Checks.apply(file.catalog, safe), () => `Fixed all ${safe.length}.`))
+        : null,
+      mine.length > 1 ? button("plain", `Leave all ${mine.length}`, () => leave(mine, `Left all ${mine.length} the way they are.`)) : null,
+    ].filter(Boolean);
     return [items, [
-      up("All problems"),
-      note(),
+      up("Everything to do"),
       el("div", {},
         el("h2", {}, rule.title),
         el("p", { className: "why" }, rule.why),
-        rule.url
-          ? el("p", { className: "source" }, el("a", { href: rule.url, target: "_blank", rel: "noopener" }, rule.source))
-          : null),
-      safe.length > 1
-        ? button("solid", `Fix ${safe.length === mine.length ? "all" : "the easy"} ${safe.length}`, () =>
-          change(() => Checks.apply(file.catalog, safe), `Fixed ${safe.length}.`))
-        : null,
+        links.some(Boolean) ? el("p", { className: "source" }, links) : null),
+      together.length ? el("div", { className: "row" }, together) : null,
       ...cards(mine),
     ]];
   }
 
+  // ---------- Releases ----------
+
   function drawReleases() {
+    const { catalog } = file;
     const count = (status) => releases.filter((release) => release.status === status).length;
     if (state.filter !== "all" && !count(state.filter)) state.filter = "all";
-    const visible = releases.filter((release) => state.filter === "all" || release.status === state.filter);
-    if (!releases.some((release) => release.rows[0] === state.release)) state.release = visible[0].rows[0];
-    const { catalog } = file;
-    const items = [
-      el("div", { className: "chips" }, [["all", "All"], ...Object.entries(STATUS)]
-        .filter(([status]) => status === "all" || count(status))
-        .map(([status, words]) => button("chip", words, () => { state.filter = status; draw(); }, { "aria-pressed": state.filter === status }))),
-      el("ul", {}, visible.map((release) => {
+    const nameOf = (row) => catalog.get(row, "release") || titleOf(row);
+    const artistOf = (row) => catalog.get(row, "release_artist") || catalog.mainArtist(row);
+
+    const matching = () => {
+      const words = Checks.clean(state.query).toLowerCase();
+      const fields = ["release", "release_artist", "title", "artist", "isrc", "upc"];
+      return releases.filter((release) =>
+        (state.filter === "all" || release.status === state.filter) &&
+        (!words || release.rows.some((row) => fields.some((field) => catalog.get(row, field).toLowerCase().includes(words)))));
+    };
+    if (!releases.some((release) => release.rows[0] === state.release)) state.release = (matching()[0] ?? releases[0]).rows[0];
+    const results = () => {
+      const found = matching();
+      return el("ul", {}, found.length ? found.map((release) => {
         const [row] = release.rows;
         return el("li", {}, el("button", {
           type: "button",
           "aria-current": row === state.release,
-          onclick: () => { Object.assign(state, { release: row, more: false, note: "", pane: "detail" }); draw(true); },
+          onclick: () => { Object.assign(state, { release: row, more: false, pane: "detail" }); draw(true); },
         },
-        el("strong", {}, catalog.get(row, "release") || catalog.get(row, "title") || "No title"),
-        el("small", {}, [catalog.get(row, "release_artist") || catalog.get(row, "artist"), plural(release.rows.length, "song")].filter(Boolean).join(", ")),
+        el("strong", {}, nameOf(row)),
+        el("small", {}, [artistOf(row), plural(release.rows.length, "song")].filter(Boolean).join(", ")),
         el("i", { className: `dot ${release.status}`, role: "img", "aria-label": STATUS[release.status] })));
-      })),
+      }) : el("li", { className: "muted" }, "Nothing matches that."));
+    };
+    let shownNow = results();
+    const items = [
+      el("input", {
+        type: "search", className: "search", placeholder: "Find a song, artist or code", "aria-label": "Find a song, artist or code",
+        value: state.query,
+        oninput: (event) => {
+          state.query = event.target.value;
+          const next = results();
+          shownNow.replaceWith(next);
+          shownNow = next;
+        },
+      }),
+      el("div", { className: "chips" }, [["all", "All"], ...Object.entries(STATUS)]
+        .filter(([status]) => status === "all" || count(status))
+        .map(([status, words]) => button("chip", words, () => { state.filter = status; draw(); }, { "aria-pressed": state.filter === status }))),
+      shownNow,
     ];
 
     const release = releases.find((one) => one.rows[0] === state.release);
     const mine = problems.filter((p) => p.rows.some((row) => release.rows.includes(row)));
-    const flag = (row, field) => {
+    // A value you can click to change. Release details cover every song that has the same one.
+    const cell = (row, field) => {
+      const value = catalog.raw(row, field);
+      const forAll = tables.releaseFields.includes(field);
+      const rows = forAll ? release.rows.filter((r) => catalog.raw(r, field) === value) : [row];
       const found = mine.filter((p) => p.rows.includes(row) && p.field === field);
-      const value = shown(catalog.raw(row, field));
-      if (!found.length) return value;
       const level = found.some((p) => RULES.get(p.rule).level === "error") ? "fix" : "look";
-      return el("span", { className: `flag ${level}`, title: found.map((p) => RULES.get(p.rule).title).join(", ") }, value);
+      const title = forAll ? nameOf(row) : titleOf(row);
+      const node = button(`cell${found.length ? ` flag ${level}` : ""}`, shown(value), () => {
+        const input = el("input", { value, className: "cell", "aria-label": `${columnName(field)} for ${title}`, spellcheck: false, autocomplete: "off" });
+        const options = { genre: tables.genres, explicit: tables.explicit, type: ["Single", "EP", "Album"] }[field];
+        if (options) input.setAttribute("list", `options-${field}`);
+        let over = false;
+        const finish = (keep) => {
+          if (over) return;
+          over = true;
+          if (keep && input.value !== value) save(rows, field, input.value, title);
+          else input.replaceWith(node);
+        };
+        input.addEventListener("keydown", (event) => {
+          if (event.key === "Enter") finish(true);
+          if (event.key === "Escape") { finish(false); node.focus(); }
+        });
+        input.addEventListener("blur", () => finish(true));
+        node.replaceWith(input);
+        input.select();
+      }, { title: found.length ? found.map((p) => RULES.get(p.rule).title).join(", ") : "Change this" });
+      return node;
     };
     const [first] = release.rows;
-    const facts = ["release_date", "type", "label", "upc", "genre", "p_line"].filter((field) => catalog.has(field));
-    const columns = ["track", "title", "version", "artist", "featured", "isrc", "length", "writers"].filter(
+    const facts = ["release_date", "type", "label", "upc", "genre", "p_line", "c_line"].filter((field) => catalog.has(field));
+    const columns = ["track", "title", "version", "artist", "featured", "isrc", "length", "explicit", "writers"].filter(
       (field) => catalog.has(field) && (!["version", "featured"].includes(field) || release.rows.some((row) => catalog.get(row, field))));
     return [items, [
       up("All releases"),
-      note(),
       el("div", {},
-        el("h2", {}, catalog.get(first, "release") || catalog.get(first, "title") || "No title"),
-        el("p", { className: "about" }, catalog.get(first, "release_artist") || catalog.get(first, "artist")),
+        el("h2", {}, nameOf(first)),
+        el("p", { className: "muted" }, artistOf(first)),
         el("p", { className: "why row" }, dot(release.status),
-          `${STATUS[release.status]}${mine.length ? `, ${plural(mine.length, "problem")}` : ""}`)),
-      facts.length ? el("dl", { className: "facts" }, facts.map((field) => el("div", {}, el("dt", {}, columnName(field)), el("dd", {}, flag(first, field))))) : null,
-      el("div", { className: "scroll", tabIndex: 0, role: "region", "aria-label": "Songs" }, el("table", {},
+          `${STATUS[release.status]}${mine.length ? `, ${plural(mine.length, "thing")} to do` : ""}`)),
+      facts.length ? el("dl", { className: "facts" }, facts.map((field) => el("div", {}, el("dt", {}, columnName(field)), el("dd", {}, cell(first, field))))) : null,
+      el("p", { className: "muted" }, "Click anything to change it."),
+      el("div", { className: "scroll" }, el("table", {},
         el("thead", {}, el("tr", {}, columns.map((field) => el("th", { scope: "col" }, columnName(field))))),
-        el("tbody", {}, release.rows.map((row) => el("tr", {}, columns.map((field) => el("td", { className: field }, flag(row, field)))))))),
+        el("tbody", {}, release.rows.map((row) => el("tr", {}, columns.map((field) => el("td", { className: field }, cell(row, field)))))))),
+      ...[["genre", tables.genres], ["explicit", tables.explicit], ["type", ["Single", "EP", "Album"]]].map(([field, options]) =>
+        el("datalist", { id: `options-${field}` }, options.map((value) => el("option", { value })))),
       ...(mine.length ? cards(mine) : []),
     ]];
   }
 
-  function drawChanges() {
-    if (!file.changes.length) {
-      return [[], [note(), el("h2", {}, "Nothing's been changed yet"),
-        el("p", { className: "why" }, "Anything you fix gets listed here, with what it said before. You can download the list along with the fixed catalog.")]];
+  // ---------- Done ----------
+
+  function drawDone() {
+    if (!file.done.length) {
+      return [[], [el("h2", {}, "Nothing here yet"),
+        el("p", { className: "why" }, "When you fix something or leave it alone, it moves here. You can put it back any time.")]];
     }
-    const visible = state.more ? file.changes : file.changes.slice(0, SHOWN * 2);
-    const { catalog } = file;
+    const [some, alone] = [changed(), left()];
+    const visible = state.more ? some : some.slice(0, SHOWN * 2);
+    const back = (one) => button("quiet", "Put back", () => putBack(one), { "aria-label": `Put back ${one.about[0]}` });
+    // Which columns a fix touched, and what each one said before.
+    const parts = (one) => [...new Map(one.cells.map((cell) => [cell.field, cell])).values()];
     return [[], [
-      note(),
-      el("div", {},
-        el("h2", {}, plural(file.changes.length, "change")),
-        el("p", { className: "why" }, "Your original file stays the way it was. The newest changes are at the top.")),
-      ...downloads(),
-      el("table", { className: "history" },
-        el("thead", {}, el("tr", {}, ["Row", "Song", "Column", "Before", "After"].map((name) => el("th", { scope: "col" }, name)))),
-        el("tbody", {}, visible.map((made) => el("tr", {},
-          el("td", {}, narrow.matches ? `Row ${made.row + 2}` : made.row + 2),
-          el("td", {}, catalog.get(made.row, "title") || "No title"),
-          el("td", {}, columnName(made.field)),
-          el("td", {}, Checks.clean(made.before) ? el("s", { className: "was" }, made.before) : shown("")),
-          el("td", {}, el("span", { className: "now" }, shown(made.after))))))),
-      file.changes.length > visible.length
-        ? button("plain", `Show ${file.changes.length - visible.length} more`, () => { state.more = true; draw(); })
+      el("h2", {}, [some.length ? `${some.length} fixed` : "", alone.length ? `${alone.length} left alone` : ""].filter(Boolean).join(", ")),
+      ...takeaway(),
+      alone.length ? el("section", {},
+        el("h3", {}, "Left alone"),
+        el("ul", { className: "alone" }, alone.map((one) => el("li", {},
+          el("div", {}, el("strong", {}, one.about[0]), el("p", { className: "muted" }, `${RULES.get(one.rule).title}. ${one.about[1]}`)),
+          back(one))))) : null,
+      some.length ? el("section", {},
+        alone.length ? el("h3", {}, "Fixed") : null,
+        el("table", { className: "history" },
+          el("thead", {}, el("tr", {}, ["What", "Problem", "Change", ""].map((name) => el("th", { scope: "col" }, name)))),
+          el("tbody", {}, visible.map((one) => el("tr", {},
+            el("td", {}, el("strong", {}, one.about[0]), el("p", { className: "muted" }, one.about[1])),
+            el("td", {}, RULES.get(one.rule)?.title ?? "Typed in"),
+            el("td", {}, parts(one).map((cell) => el("p", {}, `${columnName(cell.field)}: `, swap(cell.before, cell.after)))),
+            el("td", {}, back(one))))))) : null,
+      some.length > visible.length
+        ? button("plain", `Show ${some.length - visible.length} more`, () => { state.more = true; draw(); })
         : null,
     ]];
   }
 
-  const VIEWS = { problems: drawProblems, releases: drawReleases, changes: drawChanges };
+  const VIEWS = { todo: drawTodo, releases: drawReleases, done: drawDone };
   function draw(moved = false) {
     drawTop();
-    const main = $("view");
     const [list, detail] = VIEWS[state.view]();
     const scrolled = $("list").scrollTop;
-    main.dataset.pane = state.pane;
-    main.classList.toggle("wide", !list.length);
-    main.setAttribute("aria-labelledby", `tab-${state.view}`);
+    $("view").dataset.pane = state.pane;
+    $("view").dataset.view = state.view;
+    $("view").setAttribute("aria-labelledby", `tab-${state.view}`);
     $("list").hidden = !list.length;
     $("list").replaceChildren(...list);
     $("list").scrollTop = scrolled;
@@ -1420,102 +1887,164 @@ if (typeof module !== "undefined") module.exports = CatalogChecks;
     }
   }
   function show(view) {
-    Object.assign(state, { view, more: false, note: "", pane: "list" });
+    Object.assign(state, { view, more: false, pane: "list" });
     draw();
   }
 
   // ---------- Taking things with you ----------
 
-  function download(name, text) {
-    // The mark at the front tells Excel the file is UTF-8, so accents survive.
-    const url = URL.createObjectURL(new Blob([`\ufeff${text}`], { type: "text/csv;charset=utf-8" }));
+  function download(name, blob) {
+    const url = URL.createObjectURL(blob);
     el("a", { href: url, download: name }).click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
-  const sheet = (header, rows) => Checks.toCsv([header, ...rows]);
   const baseName = () => (file.name === EXAMPLE ? "catalog" : file.name.replace(/\.[^.]*$/, ""));
-  function downloads() {
-    const { catalog, changes } = file;
-    if (!changes.length) return [];
-    return [el("div", { className: "row" },
-      button("solid", "Download the fixed catalog", () => download(`${baseName()}-fixed.csv`, catalog.toCsv())),
-      button("plain", "Download the list of changes", () =>
-        download(`${baseName()}-changes.csv`, sheet(
-          ["Row", "Release", "Title", "Column", "Before", "After", "Why"],
-          changes.map((made) => [
-            String(made.row + 2), catalog.get(made.row, "release"), catalog.get(made.row, "title"),
-            columnName(made.field), made.before, made.after, made.rule,
-          ])))))];
+  function changesSheet() {
+    const { catalog } = file;
+    return [["Row", "Release", "Title", "Column", "Before", "After", "Why"], ...changed().flatMap((one) => one.cells).map((one) => [
+      String(catalog.numbers[one.row]), catalog.get(one.row, "release"), catalog.get(one.row, "title"),
+      columnName(one.field), one.before, one.after, RULES.get(one.rule)?.title ?? "Typed in",
+    ])];
+  }
+  function takeaway() {
+    const { catalog } = file;
+    if (!changed().length) return [];
+    return [
+      el("div", { className: "row" },
+        button("solid", "Download for Excel", () =>
+          download(`${baseName()}-fixed.xlsx`, Sheets.write([["Catalog", [catalog.header, ...catalog.cells]], ["Changes", changesSheet()]]))),
+        // The mark at the front tells Excel the file is UTF-8, so accents survive.
+        button("plain", "Download as CSV", () =>
+          download(`${baseName()}-fixed.csv`, new Blob([`\ufeff${catalog.toCsv()}`], { type: "text/csv;charset=utf-8" })))),
+      el("p", { className: "why" }, "The Excel file keeps every digit of your codes, and lists what changed on a second sheet."),
+      el("p", { className: "why" }, "Nothing changes in stores until you send it to your distributor. If a song is already out, keep its ISRC the same so its plays carry over."),
+    ];
   }
 
+  // What's left, grouped by who it's about, so each artist can be sent their own part.
   function asText() {
-    return rulesLeft().map((rule) => {
-      const lines = problems.filter((p) => p.rule === rule.id).map((p) => {
-        const [title, about] = where(p);
-        return `- ${title} (${about}). ${p.message}`;
-      });
-      return `${rule.title}\n${lines.join("\n")}`;
-    }).join("\n\n");
+    const { catalog } = file;
+    const artists = new Map();
+    for (const p of problems) {
+      const artist = catalog.get(p.rows[0], "release_artist") || catalog.mainArtist(p.rows[0]) || "No artist";
+      const [title] = where(p);
+      if (!artists.has(artist)) artists.set(artist, []);
+      artists.get(artist).push(`- ${title}: ${RULES.get(p.rule).title}. ${p.message}`);
+    }
+    return [...artists].map(([artist, lines]) => `${artist}\n${lines.join("\n")}`).join("\n\n");
   }
-  async function copyList(event) {
-    const from = event.currentTarget;
+  async function copyList() {
     try {
       await navigator.clipboard.writeText(asText());
-      from.textContent = "Copied";
+      toast("Copied. Paste it into an email or a message.");
     } catch {
       // Some browsers don't allow copying from here, so give them the file instead.
-      const url = URL.createObjectURL(new Blob([asText()], { type: "text/plain;charset=utf-8" }));
-      el("a", { href: url, download: `${baseName()}-to-do.txt` }).click();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-      from.textContent = "Saved as a file";
+      download(`${baseName()}-to-do.txt`, new Blob([asText()], { type: "text/plain;charset=utf-8" }));
+      toast("Saved the list as a file.");
     }
-    setTimeout(() => { from.textContent = "Copy this list"; }, 2000);
   }
 
   // ---------- Your own file ----------
 
-  function drawYours(wrong = "") {
-    const input = el("input", { type: "file", id: "file", accept: ".csv,.tsv,.txt,text/csv", onchange: () => read(input.files[0]) });
-    $("own").replaceChildren(
+  const own = $("own");
+  function drawOwn(wrong = "") {
+    const input = el("input", { type: "file", id: "file", accept: ".xlsx,.csv,.tsv,.txt", onchange: () => read(input.files[0]) });
+    own.replaceChildren(
       el("h2", {}, "Check your own file"),
-      el("p", {}, "Pick a CSV with one row per song, or drop it here. It stays in your browser, so nothing gets uploaded."),
+      el("p", {}, "Pick an Excel file or CSV with one row per song, or drop it here. It stays on your computer."),
       wrong ? el("p", { className: "wrong", role: "alert" }, wrong) : "",
       el("div", { className: "row" },
         input,
         el("label", { htmlFor: "file", className: "solid" }, "Pick a file"),
-        button("plain", "Get a blank one to fill in", () =>
-          download("catalog-template.csv", sheet(Object.values(tables.fields).map(([name]) => name.replace(/\b[a-z]/g, (c) => c.toUpperCase()).replace(/^(Upc|Isrc)$/, (c) => c.toUpperCase())), []))),
-        file.name === EXAMPLE ? null : button("plain", "Go back to the example", () => { openFile(data.catalog, EXAMPLE); toggleYours(false); show("problems"); })));
+        file.name === EXAMPLE ? "" : button("plain", "Go back to the example", () => { openExample(); toggleOwn(false); show("todo"); }),
+        button("quiet", "Get a blank one to fill in", () => {
+          const names = Object.keys(tables.fields).map((key) => upper(tables.fields[key][0]).replace(/^(Upc|Isrc)$/, (name) => name.toUpperCase()));
+          download("catalog-template.xlsx", Sheets.write([["Catalog", [names]]]));
+        })));
   }
-  function toggleYours(open = $("own").hidden) {
-    $("own").hidden = !open;
+
+  // Let somebody say what each column is when the names don't give it away.
+  function drawMatch(sheets, name, wrong = "") {
+    let rows = file.name === name ? [file.catalog.header, ...file.catalog.cells] : null;
+    let asked = rows ? file.catalog.unknown() : null;
+    if (!rows) {
+      rows = sheets.find((some) => some.some((row) => row.some(Checks.clean))) ?? [[]];
+      rows = rows.slice(rows.findIndex((row) => row.filter(Checks.clean).length > 1));
+      asked = rows[0].filter(Checks.clean);
+    }
+    const guesses = Checks.matchColumns(rows[0], {});
+    const selects = asked.map((column) => {
+      const at = rows[0].indexOf(column);
+      const sample = rows.slice(1).map((row) => row[at]).find((value) => value && Checks.clean(value)) ?? "";
+      const guess = [...guesses].find(([, index]) => index === at)?.[0] ?? "";
+      const select = el("select", { "aria-label": `What is ${column}?` },
+        el("option", { value: "" }, "Skip this one"),
+        Object.keys(tables.fields).map((key) => el("option", { value: key, selected: key === guess }, upper(fieldName(key)))));
+      return { column, select, row: el("li", {}, el("div", {}, el("strong", {}, column), el("p", {}, sample)), select) };
+    });
+    own.replaceChildren(
+      el("h2", {}, "What are these columns?"),
+      el("p", {}, asked.length === rows[0].filter(Checks.clean).length
+        ? "Some of these names weren't familiar. Pick which one is the song title, and which is the artist, release or ISRC. Anything you skip stays in your file."
+        : "These weren't familiar. Anything you skip stays in your file, but nothing checks it."),
+      wrong ? el("p", { className: "wrong", role: "alert" }, wrong) : "",
+      el("ul", { className: "match" }, selects.map(({ row }) => row)),
+      el("div", { className: "row" },
+        button("solid", "Check it", () => {
+          const picks = { ...(file.name === name ? file.picks : {}) };
+          for (const { column, select } of selects) if (select.value) picks[column] = select.value;
+          try {
+            openFile(sheets, name, picks);
+          } catch (error) {
+            drawMatch(sheets, name, error.message);
+            return;
+          }
+          opened();
+        }),
+        button("quiet", "Cancel", () => toggleOwn(false))));
+  }
+  function toggleOwn(open = own.hidden, make = drawOwn) {
+    own.hidden = !open;
     $("open").setAttribute("aria-expanded", open);
-    if (open) drawYours();
+    if (!open) return;
+    make();
+    own.scrollIntoView({ block: "nearest" });
   }
+  function opened() {
+    toggleOwn(false);
+    show("todo");
+    toast(`Opened ${file.name}. ${$("ready").textContent}.`);
+  }
+
   async function read(picked) {
     if (!picked) return;
-    let text;
+    const bytes = new Uint8Array(await picked.arrayBuffer());
+    const starts = (...codes) => codes.every((code, i) => bytes[i] === code);
+    let sheets;
     try {
-      text = new TextDecoder("utf-8", { fatal: true }).decode(await picked.arrayBuffer());
-    } catch {
-      return drawYours('That file isn\'t a UTF-8 CSV. In Excel, use Save As and pick "CSV UTF-8".');
-    }
-    try {
-      openFile(text, picked.name);
+      if (starts(0x50, 0x4b)) sheets = await Sheets.read(bytes);
+      else if (starts(0xd0, 0xcf)) throw new Error("That's an older Excel file, or it has a password. Save it as a regular .xlsx and try again.");
+      else sheets = [Checks.readCsv(new TextDecoder("utf-8", { fatal: true }).decode(bytes))];
     } catch (error) {
-      return drawYours(error.message);
+      drawOwn(error.name === "TypeError" ? "That file couldn't be read. Try the Excel version of it." : error.message);
+      return;
     }
-    toggleYours(false);
-    show("problems");
-    $("said").textContent = $("ready").textContent;
+    try {
+      openFile(sheets, picked.name);
+    } catch (error) {
+      if (error.rows) drawMatch(sheets, picked.name);
+      else drawOwn(error.message);
+      return;
+    }
+    opened();
   }
-  $("open").addEventListener("click", () => toggleYours());
+  $("open").addEventListener("click", () => toggleOwn());
   for (const type of ["dragover", "dragleave", "drop"]) {
     addEventListener(type, (event) => {
       if (!event.dataTransfer?.types.includes("Files")) return;
       event.preventDefault();
-      if (type === "dragover" && $("own").hidden) toggleYours(true);
-      $("own").classList.toggle("over", type === "dragover");
+      if (type === "dragover" && own.hidden) toggleOwn(true);
+      own.classList.toggle("over", type === "dragover");
       if (type === "drop") read(event.dataTransfer.files[0]);
     });
   }
@@ -1526,40 +2055,40 @@ if (typeof module !== "undefined") module.exports = CatalogChecks;
   for (const name of tabs) {
     $(`tab-${name}`).addEventListener("click", () => show(name));
     $(`tab-${name}`).addEventListener("keydown", (event) => {
-      const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
-      if (!step) return;
-      const next = tabs[(tabs.indexOf(name) + step + tabs.length) % tabs.length];
+      const move = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
+      if (!move) return;
+      const next = tabs[(tabs.indexOf(name) + move + tabs.length) % tabs.length];
       show(next);
       $(`tab-${next}`).focus();
     });
   }
   narrow.addEventListener("change", () => draw());
 
-  // Links that open the page on one use. Each one starts over from the original file.
+  // Links that open the page on one use. Each one starts over from the example.
   const worst = () => {
-    const blocked = releases.filter((release) => release.status === "fix");
-    const count = (release) => problems.filter((p) => p.rows.some((row) => release.rows.includes(row))).length;
-    return (blocked.length ? blocked : releases).reduce((a, b) => (count(b) > count(a) ? b : a)).rows[0];
+    const count = (release) => new Set(problems.filter((p) => p.rows.some((row) => release.rows.includes(row))).map((p) => p.rule)).size;
+    return releases.reduce((a, b) => (count(b) > count(a) ? b : a)).rows[0];
   };
   const pickRule = (...wanted) => wanted.find((id) => problems.some((p) => p.rule === id)) ?? null;
   const LINKS = {
     "release": () => Object.assign(state, { view: "releases", release: worst(), pane: "detail" }),
-    "cleanup": () => { fixEasy(); Object.assign(state, { view: "changes" }); },
-    "codes": () => Object.assign(state, { view: "problems", rule: pickRule("isrc-shared", "isrc-split"), pane: "detail" }),
-    "names": () => Object.assign(state, { view: "problems", rule: pickRule("artist-style", "artist-typo"), pane: "detail" }),
-    "todo": () => { fixEasy(); Object.assign(state, { view: "problems", rule: pickRule("writers-missing"), pane: "list" }); },
-    "yours": () => { Object.assign(state, { view: "problems" }); toggleYours(true); },
+    "cleanup": () => { state.view = "done"; fixEasy(); },
+    "codes": () => Object.assign(state, { view: "todo", rule: pickRule("isrc-shared", "isrc-split"), pane: "detail" }),
+    "names": () => Object.assign(state, { view: "todo", rule: pickRule("artist-style", "artist-typo"), pane: "detail" }),
+    "todo": () => { fixEasy(); Object.assign(state, { view: "todo", rule: pickRule("writers-missing"), pane: "detail" }); },
+    "yours": () => { state.view = "todo"; toggleOwn(true); },
   };
   function follow() {
     const link = LINKS[location.hash.slice(1)];
     if (!link) return;
-    openFile(data.catalog, EXAMPLE);
-    toggleYours(false);
+    $("toast").classList.remove("open");
+    openExample();
+    toggleOwn(false);
     link();
     draw();
   }
 
-  openFile(data.catalog, EXAMPLE);
+  openExample();
   state.rule = pickRule("artist-style"); // the easiest one to follow at a glance
   draw();
   follow();

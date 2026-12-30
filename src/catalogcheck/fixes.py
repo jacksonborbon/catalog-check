@@ -8,11 +8,12 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from catalogcheck.catalog import Catalog
-from catalogcheck.checks import Problem, check
+from catalogcheck.checks import RULES, Problem, check
 
 # One fix can uncover another (a garbled name that is also spelled two ways), so it checks
 # again after each pass. Real catalogs settle in two or three.
 PASSES = 10
+TITLE = {rule["id"]: rule["title"] for rule in RULES}
 
 
 @dataclass(frozen=True)
@@ -21,7 +22,7 @@ class Change:
     field: str
     before: str
     after: str
-    rule: str
+    problem: Problem  # why it changed
 
 
 def apply(catalog: Catalog, problems: Iterable[Problem]) -> list[Change]:
@@ -38,7 +39,7 @@ def apply(catalog: Catalog, problems: Iterable[Problem]) -> list[Change]:
                 before = catalog.raw(row, name)
                 if before != after:
                     catalog.set(row, name, after)
-                    changes.append(Change(row, name, before, after, problem.rule))
+                    changes.append(Change(row, name, before, after, problem))
     return changes
 
 
@@ -55,12 +56,18 @@ def fix(
     return changes
 
 
+def log(catalog: Catalog, changes: Iterable[Change]) -> list[list[str]]:
+    """Every change as a table, with the row it's on in the original file."""
+    rows = [["Row", "Release", "Title", "Column", "Before", "After", "Why"]]
+    for change in changes:
+        number = str(catalog.numbers[change.row])
+        release, title = (catalog.get(change.row, name) for name in ("release", "title"))
+        column = catalog.header[catalog.columns[change.field]]
+        why = TITLE[change.problem.rule]
+        rows.append([number, release, title, column, change.before, change.after, why])
+    return rows
+
+
 def save_log(catalog: Catalog, changes: Iterable[Change], path: Path | str) -> None:
     with Path(path).open("w", encoding="utf-8-sig", newline="") as file:
-        writer = csv.writer(file)
-        writer.writerow(("Row", "Release", "Title", "Column", "Before", "After", "Why"))
-        for change in changes:
-            release, title = (catalog.get(change.row, name) for name in ("release", "title"))
-            column = catalog.header[catalog.columns[change.field]]
-            row = change.row + 2  # the header is row 1 in a spreadsheet
-            writer.writerow((row, release, title, column, change.before, change.after, change.rule))
+        csv.writer(file).writerows(log(catalog, changes))

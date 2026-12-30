@@ -43,6 +43,7 @@ EP|ep|album|LP|Compilation|Yes|yes|Y|N|Clean|explicit|maybe|3:45|3.45|3;75|345|0
 Quote "Here"|Comma, Here|Tab\tHere|ⅣⅤⅥ ⅦⅧⅨ|e\u0301t\u00e9 et|ǅUNGLA|ß
 """.strip()
 VALUES = [value for line in STRANGE.split("\n") for value in line.split("|")]
+VALUES += ["Ruth Adler 50%; Hank Miller 50%", "Ruth 60%; Hank Miller (50 %)", "Dean [33.3%]", "50%"]
 VALUES += ["Two\nLines", "Two\r\nLines", "Two\rLines", ""]
 
 COMPARE = """
@@ -53,8 +54,9 @@ console.log(JSON.stringify(files.map((text) => {
   try { catalog = parse(text); } catch { return null; }
   const before = check(catalog);
   const releases = standing(catalog, before);
-  const changes = fix(catalog);
-  return { before, releases, changes, after: check(catalog), csv: catalog.toCsv() };
+  const changes = fix(catalog).map(({ problem, ...change }) => change);
+  const { numbers } = catalog;
+  return { before, releases, numbers, changes, after: check(catalog), csv: catalog.toCsv() };
 })));
 """
 needs_node = pytest.mark.skipif(shutil.which("node") is None, reason="needs Node.js")
@@ -105,7 +107,11 @@ def test_the_browser_finds_and_fixes_the_same_things_as_python(tmp_path):
         seen.update(problem.rule for problem in before)
         assert answer["before"] == plain(before), number
         assert answer["releases"] == plain(standing(catalog, before)), number
-        assert answer["changes"] == plain(fix(catalog)), number
+        assert answer["numbers"] == catalog.numbers, number
+        changes = [vars(change) | {"rule": change.problem.rule} for change in fix(catalog)]
+        for change in changes:
+            del change["problem"]
+        assert answer["changes"] == changes, number
         assert answer["after"] == plain(check(catalog)), number
         save(catalog, tmp_path / "fixed.csv")
         assert answer["csv"] == (tmp_path / "fixed.csv").read_bytes().decode("utf-8-sig"), number
@@ -121,7 +127,7 @@ def test_a_title_cannot_break_out_of_the_page():
     page = render(parse(f"Title,Artist\n{nasty},Nora Vale"), note=nasty, back_to='"><b>')
     assert nasty not in page
     assert '"><b>' not in page
-    assert page.count("</script>") == 3
+    assert page.count("</script>") == 4
     assert "{{" not in page
 
 
@@ -133,5 +139,5 @@ def test_the_way_back_is_optional():
 
 def test_the_demo_in_the_repo_is_up_to_date():
     demo = (ROOT / "docs" / "index.html").read_text("utf-8")
-    for part in ("checks.js", "app.js", "style.css"):
+    for part in ("checks.js", "sheets.js", "app.js", "style.css"):
         assert (PAGE / part).read_text("utf-8") in demo, f"{part} changed, so rebuild the demo"
