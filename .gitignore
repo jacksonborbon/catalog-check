@@ -1,0 +1,21 @@
+# Real catalogs hold private details, so keep them in here or outside the project.
+/private/
+
+# Python
+__pycache__/
+*.egg-info/
+.venv/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+
+# Editors and macOS
+.DS_Store
+.vscode/
+.idea/
+
+# Made by the commands in the README
+/fixed.csv
+/changes.csv
+/catalog.html

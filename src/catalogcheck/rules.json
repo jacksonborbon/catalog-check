@@ -1,0 +1,295 @@
+[
+  {
+    "id": "isrc-missing",
+    "group": "Codes",
+    "level": "error",
+    "title": "No ISRC",
+    "why": "The ISRC is the code that ties a play to a recording. Without one, there's nothing to match.",
+    "source": "ISRC standard",
+    "url": "https://isrc.ifpi.org/isrc-standard/structure"
+  },
+  {
+    "id": "isrc-format",
+    "group": "Codes",
+    "level": "error",
+    "title": "ISRC isn't valid",
+    "why": "An ISRC is two letters, three letters or numbers, then seven numbers. One wrong character points to nothing, or to somebody else's song.",
+    "source": "ISRC standard",
+    "url": "https://isrc.ifpi.org/isrc-standard/structure"
+  },
+  {
+    "id": "isrc-shared",
+    "group": "Codes",
+    "level": "error",
+    "title": "One ISRC on two recordings",
+    "why": "Two different recordings can't share a code. One of them ends up with the other's plays.",
+    "source": "ISRC bulletin 2015/01",
+    "url": "https://isrc.ifpi.org/images/downloads/Bulletin_2015-01_-_Validating_ISRC_Codes.pdf"
+  },
+  {
+    "id": "isrc-split",
+    "group": "Codes",
+    "level": "warning",
+    "title": "Two ISRCs on one recording",
+    "why": "A recording keeps its ISRC for life, even when it comes out again on an album. With two codes, its plays get counted in two places.",
+    "source": "ISRC FAQ",
+    "url": "https://isrc.ifpi.org/faq"
+  },
+  {
+    "id": "upc-missing",
+    "group": "Codes",
+    "level": "warning",
+    "title": "No barcode",
+    "why": "Every release needs its own barcode (UPC). Most distributors will assign one, so check before it goes out."
+  },
+  {
+    "id": "upc-format",
+    "group": "Codes",
+    "level": "error",
+    "title": "Barcode isn't valid",
+    "why": "A barcode has 12 or 13 numbers, and the last one is worked out from the rest. That's how a typo gets caught.",
+    "source": "GS1 check digit",
+    "url": "https://www.gs1.org/services/check-digit-calculator"
+  },
+  {
+    "id": "upc-shared",
+    "group": "Codes",
+    "level": "error",
+    "title": "One barcode on two releases",
+    "why": "Stores use the barcode to tell releases apart, so the second one can replace the first."
+  },
+  {
+    "id": "upc-mixed",
+    "group": "Codes",
+    "level": "error",
+    "title": "Two barcodes on one release",
+    "why": "The release would get split into two."
+  },
+  {
+    "id": "release-mixed",
+    "group": "Codes",
+    "level": "error",
+    "title": "Songs on one release don't agree",
+    "why": "The title, date, type and label belong to the whole release, so every song on it needs the same ones."
+  },
+  {
+    "id": "code-style",
+    "group": "Codes",
+    "level": "warning",
+    "title": "Code has extra characters",
+    "why": "The dashes and spaces are only there to make a code easier to read. They aren't part of it.",
+    "source": "ISRC bulletin 2015/01",
+    "url": "https://isrc.ifpi.org/images/downloads/Bulletin_2015-01_-_Validating_ISRC_Codes.pdf"
+  },
+  {
+    "id": "missing-name",
+    "group": "Names and titles",
+    "level": "error",
+    "title": "Blank title or artist",
+    "why": "Nothing can go out without these."
+  },
+  {
+    "id": "placeholder",
+    "group": "Names and titles",
+    "level": "error",
+    "title": "Filler text",
+    "why": "Somebody meant to come back to this one. Stores turn down titles like \"Track 1\" and credits like \"TBD\".",
+    "source": "Apple Music Style Guide 2.18 and 3.1",
+    "url": "https://help.apple.com/itc/musicstyleguide/en.lproj/static.html"
+  },
+  {
+    "id": "garbled",
+    "group": "Names and titles",
+    "level": "error",
+    "title": "Garbled letters",
+    "why": "This happens when a file gets opened with the wrong text setting. Listeners would see it as is."
+  },
+  {
+    "id": "spaces",
+    "group": "Names and titles",
+    "level": "warning",
+    "title": "Extra spaces",
+    "why": "They're easy to miss, and they can make one name look like two."
+  },
+  {
+    "id": "title-feat",
+    "group": "Names and titles",
+    "level": "error",
+    "title": "Featured artist in the title",
+    "why": "Featured artists have their own field. Spotify doesn't want artist names in titles, and Apple adds them for you.",
+    "source": "Spotify metadata guidelines",
+    "url": "https://support.spotify.com/us/artists/article/metadata-formatting-guidelines/"
+  },
+  {
+    "id": "title-version",
+    "group": "Names and titles",
+    "level": "warning",
+    "title": "Version in the title",
+    "why": "\"Live\" or \"Remix\" goes in the version field, so stores can show it the same way on every song.",
+    "source": "Apple Music Style Guide 3.9",
+    "url": "https://help.apple.com/itc/musicstyleguide/en.lproj/static.html"
+  },
+  {
+    "id": "title-banned",
+    "group": "Names and titles",
+    "level": "error",
+    "title": "Words stores don't allow in titles",
+    "why": "Stores add their own labels for things like \"Explicit\", so these get sent back.",
+    "source": "Apple Music Style Guide 3.2 and 6.1",
+    "url": "https://help.apple.com/itc/musicstyleguide/en.lproj/static.html"
+  },
+  {
+    "id": "title-case",
+    "group": "Names and titles",
+    "level": "warning",
+    "title": "All caps or all lowercase",
+    "why": "Apple doesn't want either one. If it's how the artist writes it, leave it and let your distributor know.",
+    "source": "Apple Music Style Guide 3.20",
+    "url": "https://help.apple.com/itc/musicstyleguide/en.lproj/static.html"
+  },
+  {
+    "id": "artist-style",
+    "group": "Names and titles",
+    "level": "error",
+    "title": "Artist written two ways",
+    "why": "Stores can treat each spelling as a different artist and split their music across two pages.",
+    "source": "Apple Music Style Guide 2.1",
+    "url": "https://help.apple.com/itc/musicstyleguide/en.lproj/static.html"
+  },
+  {
+    "id": "artist-typo",
+    "group": "Names and titles",
+    "level": "warning",
+    "title": "Artist name might be a typo",
+    "why": "It's very close to a name you use a lot more often. It could also be a different artist."
+  },
+  {
+    "id": "artist-combined",
+    "group": "Names and titles",
+    "level": "warning",
+    "title": "Two artists in one field",
+    "why": "Each artist needs a separate entry, or the song won't show up on their pages. Bands with \"and\" in the name are fine.",
+    "source": "Apple Music Style Guide 2.3",
+    "url": "https://help.apple.com/itc/musicstyleguide/en.lproj/static.html"
+  },
+  {
+    "id": "writers-missing",
+    "group": "Credits",
+    "level": "error",
+    "title": "No songwriter",
+    "why": "Songwriters get paid separately from the artist. If nobody's listed, nobody can be paid."
+  },
+  {
+    "id": "writers-short",
+    "group": "Credits",
+    "level": "warning",
+    "title": "Songwriter without a full name",
+    "why": "One name isn't enough to tell two people apart when royalties go out."
+  },
+  {
+    "id": "date-missing",
+    "group": "Dates and rights",
+    "level": "error",
+    "title": "No release date",
+    "why": "Stores need a date to know when it goes live."
+  },
+  {
+    "id": "date-format",
+    "group": "Dates and rights",
+    "level": "error",
+    "title": "Date can't be read for sure",
+    "why": "3/4 is March 4 in the US and April 3 almost everywhere else. Year, month, day only reads one way."
+  },
+  {
+    "id": "date-order",
+    "group": "Dates and rights",
+    "level": "error",
+    "title": "Original date is after the release date",
+    "why": "The original date is when it first came out anywhere, so it can't be later.",
+    "source": "Apple Music Style Guide 5.1",
+    "url": "https://help.apple.com/itc/musicstyleguide/en.lproj/static.html"
+  },
+  {
+    "id": "rights-missing",
+    "group": "Dates and rights",
+    "level": "warning",
+    "title": "No copyright line",
+    "why": "The P line says who owns the recording, and the C line says who owns the artwork and packaging."
+  },
+  {
+    "id": "rights-format",
+    "group": "Dates and rights",
+    "level": "warning",
+    "title": "Copyright line looks off",
+    "why": "It should be a year and an owner. Stores add the symbol."
+  },
+  {
+    "id": "genre-missing",
+    "group": "Details",
+    "level": "error",
+    "title": "No genre",
+    "why": "It decides which charts and pages a release shows up on."
+  },
+  {
+    "id": "genre-unknown",
+    "group": "Details",
+    "level": "warning",
+    "title": "Genre isn't on the usual list",
+    "why": "Stores have a set list, and anything else gets turned down or dropped."
+  },
+  {
+    "id": "explicit-missing",
+    "group": "Details",
+    "level": "error",
+    "title": "Not marked explicit or clean",
+    "why": "Every song needs an answer, even if it's no.",
+    "source": "Apple Music Style Guide 6.1",
+    "url": "https://help.apple.com/itc/musicstyleguide/en.lproj/static.html"
+  },
+  {
+    "id": "explicit-format",
+    "group": "Details",
+    "level": "warning",
+    "title": "Explicit field needs a yes or no",
+    "why": "Different words for the same answer are how one gets missed."
+  },
+  {
+    "id": "language-missing",
+    "group": "Details",
+    "level": "warning",
+    "title": "No language",
+    "why": "It helps stores show the title and lyrics the right way."
+  },
+  {
+    "id": "length-format",
+    "group": "Details",
+    "level": "error",
+    "title": "Length can't be read",
+    "why": "It should be minutes and seconds, like 3:45."
+  },
+  {
+    "id": "length-short",
+    "group": "Details",
+    "level": "warning",
+    "title": "Shorter than 30 seconds",
+    "why": "Spotify counts a stream once a song has played for 30 seconds, so a shorter one might never count.",
+    "source": "Spotify, how your streams are counted",
+    "url": "https://support.spotify.com/us/artists/article/how-your-streams-are-counted/"
+  },
+  {
+    "id": "track-order",
+    "group": "Details",
+    "level": "error",
+    "title": "Track numbers don't line up",
+    "why": "A gap usually means a song got left out of the file."
+  },
+  {
+    "id": "type-mismatch",
+    "group": "Details",
+    "level": "warning",
+    "title": "Wrong release type",
+    "why": "Up to three songs is a single, four to six is an EP, and anything bigger or over 30 minutes is an album.",
+    "source": "Apple Music Style Guide 3.3 and 3.4",
+    "url": "https://help.apple.com/itc/musicstyleguide/en.lproj/static.html"
+  }
+]

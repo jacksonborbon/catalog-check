@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Catalog Checker</title>
+<meta name="description" content="Checks a music catalog for wrong codes, missing credits, and other mistakes before it goes out to streaming services. Fix them here, or open your own file.">
+<style>
+{{style}}
+</style>
+</head>
+<body>
+<header>
+  {{back}}
+  <div class="name">
+    <h1>Catalog Checker</h1>
+    <p id="note"></p>
+  </div>
+  <button type="button" id="open" class="plain" aria-expanded="false" aria-controls="own">Check your own file</button>
+</header>
+<section id="own" class="yours" hidden></section>
+<section class="score" aria-label="Where things stand">
+  <div>
+    <h2 id="ready"></h2>
+    <div id="bar" class="bar" aria-hidden="true"><i class="ready"></i><i class="look"></i><i class="fix"></i></div>
+    <p id="counts" class="counts"></p>
+  </div>
+  <div id="easy" class="easy"></div>
+</section>
+<div class="tabs" role="tablist" aria-label="Views">
+  <button type="button" role="tab" id="tab-problems" aria-controls="view">Problems</button>
+  <button type="button" role="tab" id="tab-releases" aria-controls="view">Releases</button>
+  <button type="button" role="tab" id="tab-changes" aria-controls="view">Changes</button>
+</div>
+<main id="view" role="tabpanel" tabindex="-1">
+  <nav id="list" class="list" aria-label="List"></nav>
+  <article id="detail" class="detail" tabindex="-1"></article>
+</main>
+<p id="said" class="said" role="status"></p>
+<script type="application/json" id="data">{{data}}</script>
+<script>
+{{checks}}
+</script>
+<script>
+{{app}}
+</script>
+</body>
+</html>
